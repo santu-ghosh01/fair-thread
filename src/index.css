@@ -1,0 +1,332 @@
+:root {
+  --earth-brown: #5d4037;
+  --leaf-green: #2d5a27;
+  --soft-cream: #fdfaf6;
+  --text-main: #2c3e50;
+  --white: #ffffff;
+  --shadow: rgba(0, 0, 0, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background-color: var(--soft-cream);
+  color: var(--text-main);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+/* Glassmorphism Navbar */
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 30px;
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(10px);
+  border-radius: 20px;
+  box-shadow: 0 4px 30px var(--shadow);
+  position: sticky;
+  top: 20px;
+  z-index: 1000;
+  margin-bottom: 50px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.nav-logo {
+  color: var(--earth-brown);
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.cart-badge {
+  display: inline-flex;       /* Forces icon and text to stay on the same row */
+  align-items: center;        /* Vertically centers the text and cart icon */
+  justify-content: center;    /* Keeps everything centered within the badge */
+  gap: 8px;                   /* Clean, standard spacing between 🛒 and the text */
+  background-color: var(--leaf-green);
+  color: white;
+  padding: 12px 24px;         /* Balanced horizontal padding */
+  border-radius: 50px;        /* Smooth pill shape */
+  font-weight: 600;
+  font-size: 0.95rem;
+  white-space: nowrap;        /* Absolute guarantee text never breaks into 2 lines */
+  transition: all 0.2s ease;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(45, 90, 39, 0.15);
+}
+
+.cart-badge:hover {
+  background-color: #1e3d1a;  /* Subtle darker tone on hover */
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(45, 90, 39, 0.25);
+}
+
+.cart-badge:active {
+  transform: translateY(0);
+}
+/* Interactive Filter Bar */
+.filter-bar {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 40px;
+  flex-wrap: wrap;
+}
+
+.filter-btn {
+  background: white;
+  border: 1px solid rgba(0,0,0,0.05);
+  padding: 10px 22px;
+  border-radius: 30px;
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--text-main);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 2px 5px var(--shadow);
+}
+
+.filter-btn:hover {
+  transform: translateY(-2px);
+}
+
+.filter-btn.active {
+  background: var(--leaf-green);
+  color: white;
+  border-color: var(--leaf-green);
+}
+
+/* Premium Product Grid */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 30px;
+}
+
+.card {
+  background: white;
+  border-radius: 24px;
+  padding: 20px;
+  transition: all 0.4s ease;
+  border: 1px solid rgba(0,0,0,0.02);
+  text-align: left;
+}
+
+.card:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 20px 40px rgba(0,0,0,0.06);
+}
+
+.img-container {
+  height: 200px;
+  background: #f4f4f2;
+  border-radius: 18px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.5rem;
+  transition: background 0.3s;
+}
+
+.card:hover .img-container {
+  background: #ebebe8;
+}
+
+.category-tag {
+  color: var(--leaf-green);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.card h3 {
+  margin: 10px 0 5px 0;
+  font-size: 1.2rem;
+}
+
+.price {
+  font-size: 1.3rem;
+  color: var(--earth-brown);
+  font-weight: 700;
+  margin-bottom: 15px;
+}
+
+.add-btn {
+  width: 100%;
+  background-color: var(--text-main);
+  color: white;
+  border: none;
+  padding: 14px;
+  border-radius: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.add-btn:hover {
+  background-color: var(--leaf-green);
+  transform: scale(1.02);
+}
+
+.add-btn:active {
+  transform: scale(0.98);
+}
+
+.empty-msg {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 60px;
+  color: #999;
+  font-size: 1.1rem;
+}
+
+.map-container {
+  background: white;
+  padding: 30px;
+  border-radius: 24px;
+  margin-bottom: 40px;
+  box-shadow: 0 10px 30px var(--shadow);
+  border: 1px solid rgba(45, 90, 39, 0.1); /* Subtle green border */
+}
+
+.map-grid {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+.district-node {
+  background: var(--soft-cream);
+  border: 2px solid transparent;
+  padding: 15px 25px;
+  border-radius: 15px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-weight: 600;
+}
+
+.district-node:hover {
+  transform: scale(1.05);
+  border-color: var(--leaf-green);
+}
+
+.district-node.active {
+  background: var(--leaf-green);
+  color: white;
+  box-shadow: 0 10px 20px rgba(45, 90, 39, 0.2);
+}
+
+.pin {
+  font-size: 1.5rem;
+  margin-bottom: 5px;
+}
+
+.district-explorer {
+  background: white;
+  border-radius: 24px;
+  padding: 30px;
+  margin-bottom: 40px;
+  box-shadow: 0 10px 30px var(--shadow);
+}
+
+.explorer-header {
+  margin-bottom: 20px;
+  border-left: 4px solid var(--leaf-green);
+  padding-left: 15px;
+}
+
+.district-scroll-container {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto; /* Makes the 23 districts scrollable horizontally */
+  padding: 10px 5px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--leaf-green) transparent;
+}
+
+/* For Chrome/Safari scrollbar */
+.district-scroll-container::-webkit-scrollbar {
+  height: 6px;
+}
+.district-scroll-container::-webkit-scrollbar-thumb {
+  background: var(--leaf-green);
+  border-radius: 10px;
+}
+
+.district-pill {
+  white-space: nowrap; /* Keeps district names on one line */
+  background: var(--soft-cream);
+  border: 1px solid rgba(0,0,0,0.05);
+  padding: 12px 20px;
+  border-radius: 50px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.district-pill:hover {
+  background: #e8f5e9;
+  border-color: var(--leaf-green);
+  transform: translateY(-2px);
+}
+
+.district-pill.active {
+  background: var(--leaf-green);
+  color: white;
+  box-shadow: 0 4px 15px rgba(45, 90, 39, 0.3);
+}
+
+.location-icon {
+  font-size: 1rem;
+}
+
+/* Tactile animation for the new transparent search icon */
+.header-search-icon-btn:active {
+  transform: scale(0.9) !important;
+}
+
+/* Custom keyframe for placeholder entry fade */
+@keyframes placeholderFade {
+  from { opacity: 0.3; transform: translateX(-2px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* Appends the animation directly onto the input attribute rules */
+input::placeholder {
+  transition: all 0.5s ease-in-out;
+  animation: placeholderFade 0.5s ease-in-out;
+}
+
+.profile-avatar:hover {
+  transform: scale(1.05);
+  background-color: #1e3d1a !important; /* Darker green on hover */
+}
+
+.profile-dropdown a:hover {
+  background-color: #f9f9f9;
+  color: var(--leaf-green) !important;
+}
+
+.profile-dropdown button:hover {
+  background-color: #fff5f5 !important;
+}
