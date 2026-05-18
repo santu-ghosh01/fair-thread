@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 
 function ProductCard({ id, name, price, category, district, onAdd }) {
-  // Matches icons automatically
+  // Matches icons automatically based on category
   const getIcon = (cat) => {
     switch(cat) {
       case 'Pottery': return '🏺';
@@ -16,7 +16,7 @@ function ProductCard({ id, name, price, category, district, onAdd }) {
   return (
     <div className="card" style={{ background: 'white', padding: '20px', borderRadius: '20px', boxShadow: '0 4px 20px var(--shadow)', position: 'relative' }}>
       <Link to={`/product/${id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
-        <div className="img-container" style={{ height: '180px', fontSize: '4rem', display: 'flex', alignItems: 'center', justifyCenter: 'center', background: '#f9f9f9', borderRadius: '15px', marginBottom: '15px' }}>
+        <div className="img-container" style={{ height: '180px', fontSize: '4rem', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f9f9f9', borderRadius: '15px', marginBottom: '15px' }}>
           {getIcon(category)}
         </div>
         <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
@@ -31,7 +31,7 @@ function ProductCard({ id, name, price, category, district, onAdd }) {
         <button 
           className="add-btn" 
           style={{ padding: '8px 16px', borderRadius: '8px', fontSize: '0.85rem' }}
-          // 🎯 Pass the complete item structural object up to App.jsx on click!
+          // 🎯 Secure structural object transfer wrapper payload
           onClick={() => onAdd({ id, name, price, category, district })}
         >
           Add to Basket
