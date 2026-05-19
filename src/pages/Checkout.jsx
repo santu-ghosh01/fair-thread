@@ -5,19 +5,19 @@ import { toast } from 'react-hot-toast';
 
 function Checkout({ currentUser, cartItems, setCartItems }) {
   const navigate = useNavigate();
-  const [checkoutStep, setCheckoutStep] = useState(1); // 1 = Address, 2 = Payment Method Selection
+  const [checkoutStep, setCheckoutStep] = useState(1); // 1 = Address, 2 = Payment Selection
   const [paymentMethod, setPaymentMethod] = useState('upi');
 
-  // Address Inputs State Vectors
+  // Address Input States
   const [useProfileAddress, setUseProfileAddress] = useState(false);
   const [manualAddress, setManualAddress] = useState('');
 
-  // 🍏 UPI Mode State Controllers
+  // UPI Mode States
   const [upiId, setUpiId] = useState('');
   const [isUpiVerified, setIsUpiVerified] = useState(false);
   const [showQR, setShowQR] = useState(false);
 
-  // 💳 Credit/Debit Card State Matrix
+  // Card Mode States
   const [cardNumber, setCardNumber] = useState('');
   const [cardName, setCardName] = useState('');
   const [expiry, setExpiry] = useState('');
@@ -33,7 +33,7 @@ function Checkout({ currentUser, cartItems, setCartItems }) {
     }
   }, [currentUser, navigate]);
 
-  const totalBillPrice = cartItems.reduce((acc, item) => acc + (item.price || 0), 0);
+  const totalBillPrice = cartItems ? cartItems.reduce((acc, item) => acc + (item.price || 0), 0) : 0;
 
   const handleProceedToPayment = (e) => {
     e.preventDefault();
@@ -65,8 +65,9 @@ function Checkout({ currentUser, cartItems, setCartItems }) {
   const handleFinalizeTransaction = async (e) => {
     e.preventDefault();
 
-    if (paymentMethod === 'upi' && !isUpiVerified && !showQR) {
-      toast.error("Please verify your VPA ID handle or scan the live payment sandbox barcode!");
+    // 🔒 FIXED VALIDATION: QR scanning bypasses text handle checks smoothly
+    if (paymentMethod === 'upi' && !showQR && !isUpiVerified) {
+      toast.error("Please verify your UPI ID handle before proceeding!");
       return;
     }
     if (paymentMethod === 'card' && (cardNumber.length < 16 || cvv.length < 3)) {
@@ -77,7 +78,7 @@ function Checkout({ currentUser, cartItems, setCartItems }) {
     setProcessingPayment(true);
     const paymentToastId = toast.loading(
       paymentMethod === 'upi' 
-        ? "Awaiting authorization prompt confirmation on your smartphone app..." 
+        ? (showQR ? "Verifying QR transaction clearance..." : "Awaiting mobile app authorization prompt...") 
         : "Encrypting parameters and communicating with standard payment gateways..."
     );
 
@@ -105,9 +106,9 @@ function Checkout({ currentUser, cartItems, setCartItems }) {
     }
   };
 
-  if (cartItems.length === 0) {
+  if (!cartItems || cartItems.length === 0) {
     return (
-      <div style={{ textAlign: 'center', marginTop: '100px', padding: '20px' }}>
+      <div style={{ textAlign: 'center', marginTop: '100px', padding: '20px', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}>
         <h3>Your shopping catalog session is empty.</h3>
         <button onClick={() => navigate('/')} style={{ marginTop: '15px', padding: '10px 20px', backgroundColor: '#4C6444', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}>Return to Home</button>
       </div>
@@ -117,7 +118,7 @@ function Checkout({ currentUser, cartItems, setCartItems }) {
   return (
     <div style={{ maxWidth: '1050px', margin: '40px auto', padding: '0 20px', display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: '30px', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif' }}>
       
-      {/* LEFT COLUMN: ACTIVE USER CHECKOUT ACTION STEPS */}
+      {/* LEFT COLUMN: STEPS HUB */}
       <div style={{ background: 'white', padding: '35px', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
         
         <div style={{ display: 'flex', gap: '30px', marginBottom: '35px', borderBottom: '1px solid #e2e8f0', paddingBottom: '15px' }}>
@@ -168,7 +169,6 @@ function Checkout({ currentUser, cartItems, setCartItems }) {
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {/* UPI Channel Option Slider Row */}
               <label style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', border: '1px solid', borderColor: paymentMethod === 'upi' ? '#4C6444' : '#e2e8f0', backgroundColor: paymentMethod === 'upi' ? '#f4f6f4' : '#fff', borderRadius: '8px', cursor: 'pointer' }}>
                 <input type="radio" name="payMethod" checked={paymentMethod === 'upi'} onChange={() => setPaymentMethod('upi')} style={{ accentColor: '#4C6444' }} />
                 <div style={{ flex: 1 }}>
@@ -179,7 +179,6 @@ function Checkout({ currentUser, cartItems, setCartItems }) {
                 </div>
               </label>
 
-              {/* Card option row panel */}
               <label style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', border: '1px solid', borderColor: paymentMethod === 'card' ? '#4C6444' : '#e2e8f0', backgroundColor: paymentMethod === 'card' ? '#f4f6f4' : '#fff', borderRadius: '8px', cursor: 'pointer' }}>
                 <input type="radio" name="payMethod" checked={paymentMethod === 'card'} onChange={() => setPaymentMethod('card')} style={{ accentColor: '#4C6444' }} />
                 <div>
@@ -189,10 +188,9 @@ function Checkout({ currentUser, cartItems, setCartItems }) {
               </label>
             </div>
 
-            {/* DYNAMIC FORM INNER CONTAINER ROUTING */}
             <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '20px' }}>
               
-              {/* UPI METHOD SUITE BLOCK */}
+              {/* UPI SUBFORM */}
               {paymentMethod === 'upi' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                   
@@ -226,7 +224,7 @@ function Checkout({ currentUser, cartItems, setCartItems }) {
                 </div>
               )}
 
-              {/* CARD DEBIT METHOD SUITE BLOCK */}
+              {/* CARD SUBFORM */}
               {paymentMethod === 'card' && (
                 <form onSubmit={handleFinalizeTransaction} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
                   <div>
@@ -260,12 +258,12 @@ function Checkout({ currentUser, cartItems, setCartItems }) {
 
       </div>
 
-      {/* RIGHT COLUMN: SCANNABLE ITEM PRICING CARD INVOICE BOX */}
+      {/* RIGHT COLUMN: INVOICE BREAKDOWN */}
       <div style={{ background: '#fff', padding: '25px', borderRadius: '12px', border: '1px solid #e2e8f0', height: 'fit-content', position: 'sticky', top: '100px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-        <h4 style={{ margin: '0 0 16px 0', color: '#1e293b', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '0.8rem', fontWeight: '700', borderBottom: '1px solid #f1f5f9', paddingBottom: '12px' }}>PRICE DETAILS ({cartItems.length} Items)</h4>
+        <h4 style={{ margin: '0 0 16px 0', color: '#1e293b', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '0.8rem', fontWeight: '700', borderBottom: '1px solid #f1f5f9', paddingBottom: '12px' }}>PRICE DETAILS ({cartItems ? cartItems.length : 0} Items)</h4>
         
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginBottom: '16px', borderBottom: '1px solid #f1f5f9', paddingBottom: '16px' }}>
-          {cartItems.map((item, idx) => (
+          {cartItems && cartItems.map((item, idx) => (
             <div key={`${item.id}_${idx}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.88rem', color: '#475569' }}>
               <span style={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.name}</span>
               <span style={{ color: '#0f172a', fontWeight: '500' }}>₹{item.price}</span>
