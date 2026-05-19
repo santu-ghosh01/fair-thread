@@ -7,6 +7,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import MyProfile from './pages/MyProfile';
 import SellerDashboard from './pages/SellerDashboard';
+import Checkout from './pages/Checkout'; // 📥 Imported the new checkout page
 
 function App() {
   const [currentUser, setCurrentUser] = useState(() => {
@@ -67,7 +68,7 @@ function App() {
             path="/" 
             element={
               <Home 
-                currentUser={currentUser} // 👤 Passed down here securely
+                currentUser={currentUser} 
                 onAddToCart={handleAddToCart} 
                 cartItems={cartItems}
                 onRemoveFromCart={handleRemoveFromCart}
@@ -77,6 +78,19 @@ function App() {
               />
             } 
           />
+          
+          {/* ⚡ Dedicated Checkout Sandbox Route */}
+          <Route 
+            path="/checkout" 
+            element={
+              <Checkout 
+                currentUser={currentUser} 
+                cartItems={cartItems} 
+                setCartItems={setCartItems} 
+              />
+            } 
+          />
+
           <Route path="/login" element={<Login setCurrentUser={setCurrentUser} />} />
           <Route path="/register" element={<Register setCurrentUser={setCurrentUser} />} />
           <Route path="/profile" element={<MyProfile currentUser={currentUser} setCurrentUser={setCurrentUser} />} />

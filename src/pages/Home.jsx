@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom'; // Handles switching to the checkout page smoothly
 import { supabase } from '../supabaseClient';
 import { toast } from 'react-hot-toast';
 
@@ -8,6 +9,8 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [loading, setLoading] = useState(true);
   const [selectedProduct, setSelectedProduct] = useState(null);
+  
+  const navigate = useNavigate(); // Instantiated the router redirect function
 
   useEffect(() => {
     const fetchMarketplaceProducts = async () => {
@@ -36,23 +39,6 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
       await supabase.rpc('increment_view_count', { target_product_id: product.id });
     } catch (e) {
       console.warn("Background view telemetry logged natively.");
-    }
-  };
-
-  const handleCheckoutSubmitPipeline = async () => {
-    if (cartItems.length === 0) return;
-    const checkoutToastId = toast.loading("Processing order transactions securely...");
-    try {
-      for (const item of cartItems) {
-        await supabase.rpc('increment_purchase_count', { target_product_id: item.id });
-      }
-      toast.success("🎉 Order processed successfully! Artisan metrics updated live.", { id: checkoutToastId });
-      if (typeof setCartItems === 'function') {
-        setCartItems([]);
-      }
-      onCloseCart();
-    } catch (err) {
-      toast.error("Checkout transaction sync dropped.", { id: checkoutToastId });
     }
   };
 
@@ -146,8 +132,6 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
                     <span style={{ fontSize: '1.15rem', fontWeight: '700', color: '#333' }}>₹{product.price}</span>
                     <div style={{ display: 'flex', gap: '6px' }}>
                       <button onClick={() => handleInspectProductDetails(product)} style={{ padding: '6px 12px', backgroundColor: '#f5f5f5', border: '1px solid #e5e7eb', borderRadius: '6px', fontSize: '0.8rem', fontWeight: '600', cursor: 'pointer', color: '#444' }}>Details</button>
-                      
-                      {/* 🔒 SECURITY GUARD: Adds basket triggers ONLY if logged session is not an Artisan */}
                       {currentUser?.role !== 'seller' && (
                         <button onClick={() => !isSoldOut && onAddToCart(product)} disabled={isSoldOut} style={{ padding: '6px 12px', backgroundColor: isSoldOut ? '#E5E7EB' : '#4C6444', color: isSoldOut ? '#9CA3AF' : 'white', border: 'none', borderRadius: '6px', fontSize: '0.8rem', fontWeight: 'bold', cursor: isSoldOut ? 'not-allowed' : 'pointer' }}>
                           {isSoldOut ? 'Out' : '🛒 +'}
@@ -162,7 +146,7 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
         </div>
       )}
 
-      {/* Expanded Product View Card Overlay Drawer */}
+      {/* Expanded Product Details Popup Modal Overlay Card */}
       {selectedProduct && (() => {
         const productStock = selectedProduct.stock_quantity ?? 1;
         const isProductSoldOut = productStock <= 0;
@@ -171,14 +155,7 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
           <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 5000, padding: '20px', boxSizing: 'border-box' }}>
             <div style={{ background: '#ffffff', width: '100%', maxWidth: '850px', borderRadius: '16px', overflow: 'hidden', boxShadow: '0 12px 40px rgba(0,0,0,0.15)', display: 'grid', gridTemplateColumns: '1fr 1fr', position: 'relative' }}>
               
-              <button 
-                onClick={() => setSelectedProduct(null)} 
-                style={{ position: 'absolute', top: '16px', right: '16px', background: '#f5f5f5', border: 'none', borderRadius: '50%', width: '36px', height: '36px', fontSize: '1rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#333', fontWeight: 'bold', zIndex: 10, transition: 'background-color 0.2s' }}
-                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#e5e7eb'}
-                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#f5f5f5'}
-              >
-                ✕
-              </button>
+              <button onClick={() => setSelectedProduct(null)} style={{ position: 'absolute', top: '16px', right: '16px', background: '#f5f5f5', border: 'none', borderRadius: '50%', width: '36px', height: '36px', fontSize: '1rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justify: 'center', color: '#333', fontWeight: 'bold', zIndex: 10 }}>✕</button>
               
               <div style={{ backgroundColor: '#fdfdfd', height: '480px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRight: '1px solid #eee', padding: '20px', boxSizing: 'border-box' }}>
                 {selectedProduct.image_url ? (
@@ -231,7 +208,6 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
                     </span>
                   </div>
                   
-                  {/* 🔒 SECURITY GUARD: Replaces Add to Cart button layout inside active Artisan user sessions */}
                   {currentUser?.role === 'seller' ? (
                     <div style={{ padding: '10px 16px', backgroundColor: '#F3F4F6', color: '#4B5563', borderRadius: '6px', fontSize: '0.82rem', fontWeight: '600', border: '1px solid #E5E7EB' }}>
                       🔒 Control Profile: Storefront Purchases Disabled
@@ -248,14 +224,8 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
                         borderRadius: '6px', 
                         fontWeight: 'bold', 
                         fontSize: '0.95rem', 
-                        cursor: isProductSoldOut ? 'not-allowed' : 'pointer',
-                        transition: 'background-color 0.2s',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '8px'
+                        cursor: isProductSoldOut ? 'not-allowed' : 'pointer'
                       }}
-                      onMouseEnter={(e) => { if(!isProductSoldOut) e.currentTarget.style.backgroundColor = '#3d5236'; }}
-                      onMouseLeave={(e) => { if(!isProductSoldOut) e.currentTarget.style.backgroundColor = '#4C6444'; }}
                     >
                       <span>{isProductSoldOut ? '✖' : 'Add to Cart 🛒'}</span>
                     </button>
@@ -268,7 +238,7 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
         );
       })()}
 
-      {/* Slide-out Cart Sidebar drawer panel layout */}
+      {/* Slide-out Cart Sidebar Overlay Panel */}
       {isCartOpen && (
         <div style={{ position: 'fixed', top: 0, right: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.4)', zIndex: 6000, display: 'flex', justifyContent: 'flex-end' }} onClick={onCloseCart}>
           <div style={{ width: '100%', maxWidth: '400px', height: '100vh', background: 'white', padding: '30px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }} onClick={(e) => e.stopPropagation()}>
@@ -283,7 +253,7 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
                 cartItems.map((item, index) => (
                   <div key={`${item.id}_${index}`} style={{ display: 'flex', gap: '12px', borderBottom: '1px solid #f9f9f9', paddingBottom: '12px', alignItems: 'center' }}>
                     <div style={{ width: '50px', height: '50px', backgroundColor: '#F5EFE6', borderRadius: '6px', overflow: 'hidden', flexShrink: 0 }}>
-                      {item.image_url && <img src={item.image_url} alt="cart item snapshot" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+                      {item.image_url && <img src={item.image_url} alt="cart thumb" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
                     </div>
                     <div style={{ flex: 1 }}>
                       <h5 style={{ margin: '0 0 4px 0', fontSize: '0.9rem' }}>{item.name}</h5>
@@ -300,7 +270,17 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
                   <span>Total Bill:</span>
                   <span style={{ color: '#4C6444' }}>₹{totalCartPrice}</span>
                 </div>
-                <button onClick={handleCheckoutSubmitPipeline} style={{ width: '100%', padding: '14px', backgroundColor: '#4C6444', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 'bold', cursor: 'pointer', fontSize: '1rem' }}>Proceed to Secure Checkout</button>
+                
+                {/* Routes directly to your new Stepper checkout flow page */}
+                <button 
+                  onClick={() => {
+                    onCloseCart();
+                    navigate('/checkout');
+                  }}
+                  style={{ width: '100%', padding: '14px', backgroundColor: '#4C6444', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 'bold', cursor: 'pointer', fontSize: '1rem' }}
+                >
+                  Proceed to Checkout
+                </button>
               </div>
             )}
           </div>
