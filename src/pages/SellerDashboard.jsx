@@ -7,7 +7,7 @@ function SellerDashboard({ currentUser }) {
   const [price, setPrice] = useState('');
   const [category, setCategory] = useState('Saree');
   const [description, setDescription] = useState('');
-  const [stockQuantity, setStockQuantity] = useState('1'); // New state for input quantity
+  const [stockQuantity, setStockQuantity] = useState('1'); 
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
   const [publishing, setPublishing] = useState(false);
@@ -39,6 +39,37 @@ function SellerDashboard({ currentUser }) {
     fetchArtisanInventoryMetrics();
   }, [currentUser]);
 
+  // ➕ NEW: Incremental Restock Function Loop
+  const handleRestockInventory = async (productId, currentStock) => {
+    const inputAmount = window.prompt("How many new units of this craft would you like to add to your stock?");
+    
+    // Safety verification check on inputs
+    if (inputAmount === null) return; // User clicked cancel
+    const parsedAmount = parseInt(inputAmount);
+    
+    if (isNaN(parsedAmount) || parsedAmount <= 0) {
+      toast.error("Please enter a valid positive number for stock adjustment!");
+      return;
+    }
+
+    const restockToastId = toast.loading("Updating stock values on PostgreSQL cloud matrix...");
+    try {
+      const newStockTotal = currentStock + parsedAmount;
+
+      const { error } = await supabase
+        .from('products')
+        .update({ stock_quantity: newStockTotal })
+        .eq('id', productId);
+
+      if (error) throw error;
+
+      toast.success(`🎉 Successfully restocked! Added ${parsedAmount} units.`, { id: restockToastId });
+      fetchArtisanInventoryMetrics(); // Live grid values updates instantly
+    } catch (error) {
+      toast.error(`Adjustment Failed: ${error.message}`, { id: restockToastId });
+    }
+  };
+
   // Handle Quick Toggle for Archive Status
   const handleToggleArchive = async (productId, currentStatus) => {
     try {
@@ -55,7 +86,7 @@ function SellerDashboard({ currentUser }) {
     }
   };
 
-  // Handle Quick Toggle for Sold Out (Set Quantity to 0)
+  // Handle Quick Toggle for Sold Out
   const handleMarkSoldOut = async (productId) => {
     try {
       const { error } = await supabase
@@ -112,7 +143,7 @@ function SellerDashboard({ currentUser }) {
           description, 
           district: currentUser.district || 'Kolkata', 
           image_url: urlData.publicUrl,
-          stock_quantity: parseInt(stockQuantity) || 0, // Sending quantity to db
+          stock_quantity: parseInt(stockQuantity) || 0,
           is_archived: false
         }
       ]);
@@ -149,7 +180,7 @@ function SellerDashboard({ currentUser }) {
       <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '20px', alignItems: 'stretch' }}>
         <div style={{ background: 'linear-gradient(135deg, #4C6444 0%, #2E3D29 100%)', padding: '30px', borderRadius: '24px', color: 'white', boxShadow: '0 10px 25px rgba(76,100,68,0.15)', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
           <h2 style={{ margin: '0 0 8px 0', textTransform: 'capitalize', fontSize: '1.75rem' }}>Namaskar, {currentUser?.name || "Artisan"}! 👋</h2>
-          <p style={{ margin: 0, opacity: 0.9, fontSize: '0.95rem' }}>Manage your live stock, track purchases, or archive catalog items below.</p>
+          <p style={{ margin: 0, opacity: 0.9, fontSize: '0.95rem' }}>Manage your live stock levels, quickly add inventory, or toggle storefront visibility properties.</p>
         </div>
 
         <div style={{ background: '#FFFDF9', border: '2px solid #E6D5BC', padding: '25px', borderRadius: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', boxShadow: '0 4px 15px rgba(0,0,0,0.02)' }}>
@@ -161,7 +192,7 @@ function SellerDashboard({ currentUser }) {
         </div>
       </div>
 
-      {/* METRIC TILES (Now including Out of Stock tracking) */}
+      {/* METRIC TILES */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px' }}>
         <div style={{ background: 'white', padding: '20px', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', borderLeft: '5px solid #4C6444' }}>
           <span style={{ fontSize: '0.8rem', color: '#888', fontWeight: '600', textTransform: 'uppercase' }}>Active Catalog</span>
@@ -209,7 +240,7 @@ function SellerDashboard({ currentUser }) {
               </div>
               <div>
                 <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Initial Stock Units</label>
-                <input type="number" required min="0" disabled={publishing} value={stockQuantity} onChange={(e) => setStockQuantity(e.target.value)} placeholder="10" style={{ width: '100%', padding: '12px 16px', borderRadius: '8px', border: '1px solid #ccc', outline: 'none' }} />
+                <input type="number" required min="1" disabled={publishing} value={stockQuantity} onChange={(e) => setStockQuantity(e.target.value)} placeholder="10" style={{ width: '100%', padding: '12px 16px', borderRadius: '8px', border: '1px solid #ccc', outline: 'none' }} />
               </div>
               <div>
                 <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Category Mapping</label>
@@ -230,10 +261,10 @@ function SellerDashboard({ currentUser }) {
         </form>
       </div>
 
-      {/* LIVE INVENTORY MANAGEMENT TABLE */}
+      {/* LIVE INVENTORY MANAGEMENT TABLE WITH LIVE RESTOCK ACTION */}
       <div style={{ background: 'white', padding: '35px', borderRadius: '24px', boxShadow: '0 5px 25px rgba(0,0,0,0.04)' }}>
-        <h3 style={{ margin: '0 0 5px 0', color: '#5C4033', fontSize: '1.25rem' }}>Inventory Status & Quick Controls</h3>
-        <p style={{ margin: '0 0 25px 0', color: '#777', fontSize: '0.88rem' }}>Control stock levels, track purchases, or temporarily archive listings from the storefront.</p>
+        <h3 style={{ margin: '0 0 5px 0', color: '#5C4033', fontSize: '1.25rem' }}>Inventory Status & Controls</h3>
+        <p style={{ margin: '0 0 25px 0', color: '#777', fontSize: '0.88rem' }}>Control stock levels, instantly add fresh workshop stock units, or manage archive settings.</p>
 
         {loadingMetrics ? <div style={{ textAlign: 'center', padding: '20px' }}>Syncing rows with database...</div> : artisanProducts.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '30px', color: '#999', borderRadius: '12px', border: '1px dashed #eee' }}>No live metrics available.</div>
@@ -244,9 +275,9 @@ function SellerDashboard({ currentUser }) {
                 <tr style={{ backgroundColor: '#F8F9FA', borderBottom: '2px solid #EAEAEA' }}>
                   <th style={{ padding: '14px', color: '#555', fontSize: '0.9rem' }}>Craft Title</th>
                   <th style={{ padding: '14px', color: '#555', fontSize: '0.9rem' }}>Price</th>
-                  <th style={{ padding: '14px', color: '#555', fontSize: '0.9rem' }}>Stock Status</th>
+                  <th style={{ padding: '14px', color: '#555', fontSize: '0.9rem' }}>Stock Levels</th>
                   <th style={{ padding: '14px', color: '#555', fontSize: '0.9rem' }}>Visibility</th>
-                  <th style={{ padding: '14px', color: '#555', fontSize: '0.9rem', textAlign: 'center' }}>Quick Dashboard Controls</th>
+                  <th style={{ padding: '14px', color: '#555', fontSize: '0.9rem', textAlign: 'center' }}>Dashboard Control Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -260,33 +291,39 @@ function SellerDashboard({ currentUser }) {
                       </td>
                       <td style={{ padding: '14px', fontSize: '0.92rem', fontWeight: 'bold', color: '#4C6444' }}>₹{product.price}</td>
                       
-                      {/* STOCK LEVEL DISPLAY */}
+                      {/* STOCK RENDERING LAYOUT */}
                       <td style={{ padding: '14px', fontSize: '0.88rem' }}>
                         {isOutOfStock ? (
-                          <span style={{ backgroundColor: '#FEE2E2', color: '#EF4444', padding: '4px 10px', borderRadius: '12px', fontWeight: 'bold' }}>🔴 Sold Out</span>
+                          <span style={{ backgroundColor: '#FEE2E2', color: '#EF4444', padding: '4px 10px', borderRadius: '12px', fontWeight: 'bold' }}>串 Sold Out</span>
                         ) : product.stock_quantity <= 3 ? (
                           <span style={{ backgroundColor: '#FEF3C7', color: '#D97706', padding: '4px 10px', borderRadius: '12px', fontWeight: 'bold' }}>⚠️ Low Stock ({product.stock_quantity})</span>
                         ) : (
-                          <span style={{ backgroundColor: '#D1FAE5', color: '#10B981', padding: '4px 10px', borderRadius: '12px', fontWeight: 'bold' }}>🍏 In Stock ({product.stock_quantity})</span>
+                          <span style={{ backgroundColor: '#D1FAE5', color: '#10B981', padding: '4px 10px', borderRadius: '12px', fontWeight: 'bold' }}>🍏 Available ({product.stock_quantity})</span>
                         )}
                       </td>
 
-                      {/* ARCHIVE VISIBILITY STATUS */}
+                      {/* VISIBILITY ARRAYS */}
                       <td style={{ padding: '14px', fontSize: '0.88rem' }}>
-                        {product.is_archived ? (
-                          <span style={{ color: '#9CA3AF' }}>Hidden from Store</span>
-                        ) : (
-                          <span style={{ color: '#10B981', fontWeight: '600' }}>Public Live</span>
-                        )}
+                        {product.is_archived ? <span style={{ color: '#9CA3AF' }}>Hidden</span> : <span style={{ color: '#10B981', fontWeight: '600' }}>Live</span>}
                       </td>
 
-                      {/* NEW QUICK CONTROLS */}
-                      <td style={{ padding: '14px', display: 'flex', gap: '10px', justifyContent: 'center' }}>
+                      {/* INTERACTIVE COMPONENT CONTROLS ROW */}
+                      <td style={{ padding: '14px', display: 'flex', gap: '8px', justifyContent: 'center' }}>
+                        
+                        {/* 🔄 THE LIVE STOCK ADDER BUTTON LAYER */}
+                        <button 
+                          onClick={() => handleRestockInventory(product.id, product.stock_quantity)}
+                          style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', background: '#EAF0EB', color: '#4C6444', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold' }}
+                          title="Click to add more items to stock"
+                        >
+                          ➕ Add Stock
+                        </button>
+
                         <button 
                           onClick={() => handleToggleArchive(product.id, product.is_archived)}
                           style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #ccc', background: '#fff', cursor: 'pointer', fontSize: '0.8rem', fontWeight: '600' }}
                         >
-                          {product.is_archived ? "📁 Unarchive" : "👁️ Archive"}
+                          {product.is_archived ? "📁 Show" : "👁️ Hide"}
                         </button>
                         
                         {!isOutOfStock && (
@@ -294,7 +331,7 @@ function SellerDashboard({ currentUser }) {
                             onClick={() => handleMarkSoldOut(product.id)}
                             style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', background: '#FEE2E2', color: '#EF4444', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold' }}
                           >
-                            💥 Mark Sold Out
+                            Sold Out
                           </button>
                         )}
                       </td>
