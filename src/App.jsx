@@ -9,20 +9,17 @@ import MyProfile from './pages/MyProfile';
 import SellerDashboard from './pages/SellerDashboard';
 
 function App() {
-  // 🔌 PERSISTENCE ENGINE: Hydrate session memory directly from browser storage on load
   const [currentUser, setCurrentUser] = useState(() => {
     const savedSession = localStorage.getItem('fair_thread_user');
     return savedSession ? JSON.parse(savedSession) : null;
   });
 
-  // 🛒 SHOPPING BASKET MATRIX STATE
   const [cartItems, setCartItems] = useState(() => {
     const savedCart = localStorage.getItem('fair_thread_cart');
     return savedCart ? JSON.parse(savedCart) : [];
   });
   const [isCartOpen, setIsCartOpen] = useState(false);
 
-  // 💾 BACKUP MUTATION TRIGGERS
   useEffect(() => {
     if (currentUser) {
       localStorage.setItem('fair_thread_user', JSON.stringify(currentUser));
@@ -48,19 +45,12 @@ function App() {
 
   return (
     <Router>
-      {/* Premium Notification Layer Portal */}
       <Toaster 
         position="top-center" 
         reverseOrder={false}
         toastOptions={{
           duration: 4000,
-          style: {
-            background: '#333',
-            color: '#fff',
-            borderRadius: '12px',
-            padding: '12px 24px',
-            zIndex: 99999
-          },
+          style: { background: '#333', color: '#fff', borderRadius: '12px', padding: '12px 24px', zIndex: 99999 }
         }}
       />
       
@@ -77,6 +67,7 @@ function App() {
             path="/" 
             element={
               <Home 
+                currentUser={currentUser} // 👤 Passed down here securely
                 onAddToCart={handleAddToCart} 
                 cartItems={cartItems}
                 onRemoveFromCart={handleRemoveFromCart}
