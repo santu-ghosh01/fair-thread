@@ -7,34 +7,22 @@ function SellerDashboard({ currentUser }) {
   const [price, setPrice] = useState('');
   const [category, setCategory] = useState('Saree');
   const [description, setDescription] = useState('');
+  const [stockQuantity, setStockQuantity] = useState('1'); // New state for input quantity
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
   const [publishing, setPublishing] = useState(false);
   
-  // Analytics tracking state vectors
   const [artisanProducts, setArtisanProducts] = useState([]);
   const [loadingMetrics, setLoadingMetrics] = useState(true);
 
   const categories = ['Saree', 'Clay Art', 'Handloom Clothes', 'Traditional Crafts'];
 
-  // 📥 Fetch existing products along with their live cloud analytics counters
   const fetchArtisanInventoryMetrics = async () => {
     if (!currentUser?.id) return;
     try {
-      // Performs a relational lookup linking products to their product_analytics rows
       const { data, error } = await supabase
         .from('products')
-        .select(`
-          id,
-          name,
-          price,
-          category,
-          created_at,
-          product_analytics (
-            view_count,
-            purchase_count
-          )
-        `)
+        .select(`id, name, price, category, created_at, description, stock_quantity, is_archived, product_analytics ( view_count, purchase_count )`)
         .eq('seller_id', currentUser.id)
         .order('created_at', { ascending: false });
 
@@ -51,6 +39,38 @@ function SellerDashboard({ currentUser }) {
     fetchArtisanInventoryMetrics();
   }, [currentUser]);
 
+  // Handle Quick Toggle for Archive Status
+  const handleToggleArchive = async (productId, currentStatus) => {
+    try {
+      const { error } = await supabase
+        .from('products')
+        .update({ is_archived: !currentStatus })
+        .eq('id', productId);
+
+      if (error) throw error;
+      toast.success(currentStatus ? "Product unarchived and live!" : "Product hidden/archived successfully.");
+      fetchArtisanInventoryMetrics();
+    } catch (error) {
+      toast.error("Failed to update status: " + error.message);
+    }
+  };
+
+  // Handle Quick Toggle for Sold Out (Set Quantity to 0)
+  const handleMarkSoldOut = async (productId) => {
+    try {
+      const { error } = await supabase
+        .from('products')
+        .update({ stock_quantity: 0 })
+        .eq('id', productId);
+
+      if (error) throw error;
+      toast.success("Item marked as Sold Out.");
+      fetchArtisanInventoryMetrics();
+    } catch (error) {
+      toast.error("Failed to update stock: " + error.message);
+    }
+  };
+
   const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -61,12 +81,10 @@ function SellerDashboard({ currentUser }) {
 
   const handleProductUploadSubmit = async (e) => {
     e.preventDefault();
-
     if (!currentUser || currentUser.role !== 'seller') {
-      toast.error("Unauthorized: You must be logged into an Artisan account to publish items.");
+      toast.error("Unauthorized entry layer.");
       return;
     }
-
     if (!imageFile) {
       toast.error("Please select a product photo before publishing!");
       return;
@@ -74,107 +92,127 @@ function SellerDashboard({ currentUser }) {
 
     setPublishing(true);
     const uploadToastId = toast.loading("Uploading photo and writing product details to cloud...");
-
     try {
       const fileExtension = imageFile.name.split('.').pop();
       const uniqueFileName = `${currentUser.id}_${Date.now()}.${fileExtension}`;
       
       const { error: storageError } = await supabase.storage
-        .from('products')
-        .upload(uniqueFileName, imageFile, { cacheControl: '3600', upsert: true });
+        .from('products').upload(uniqueFileName, imageFile, { cacheControl: '3600', upsert: true });
 
       if (storageError) throw storageError;
 
-      const { data: urlData } = supabase.storage
-        .from('products')
-        .getPublicUrl(uniqueFileName);
+      const { data: urlData } = supabase.storage.from('products').getPublicUrl(uniqueFileName);
 
-      const publicImageUrl = urlData.publicUrl;
-
-      const { error: dbError } = await supabase
-        .from('products')
-        .insert([
-          {
-            seller_id: currentUser.id,
-            name: productName,
-            price: parseFloat(price),
-            category: category,
-            description: description || null,
-            district: currentUser.district || 'Kolkata',
-            image_url: publicImageUrl 
-          }
-        ]);
+      const { error: dbError } = await supabase.from('products').insert([
+        { 
+          seller_id: currentUser.id, 
+          name: productName, 
+          price: parseFloat(price), 
+          category, 
+          description, 
+          district: currentUser.district || 'Kolkata', 
+          image_url: urlData.publicUrl,
+          stock_quantity: parseInt(stockQuantity) || 0, // Sending quantity to db
+          is_archived: false
+        }
+      ]);
 
       if (dbError) throw dbError;
 
       setProductName('');
-      price('');
+      setPrice('');
       setDescription('');
       setCategory('Saree');
+      setStockQuantity('1');
       setImageFile(null);
       setImagePreview(null);
 
-      toast.success("🎉 Product published beautifully with its photo! It is now live.", { id: uploadToastId });
-      
-      // Refresh the metrics view array so the item immediately pops into the dashboard metrics table below!
+      toast.success("🎉 Product published live with inventory metrics!", { id: uploadToastId });
       fetchArtisanInventoryMetrics();
-
     } catch (error) {
-      console.error("Database listing creation sequence failed:", error);
       toast.error(`Listing Failure: ${error.message}`, { id: uploadToastId });
     } finally {
       setPublishing(false);
     }
   };
 
+  // Metric aggregates
+  const totalItemsCount = artisanProducts.length;
+  const totalSalesCount = artisanProducts.reduce((acc, p) => acc + (p.product_analytics?.[0]?.purchase_count || 0), 0);
+  const totalRevenueGenerated = artisanProducts.reduce((acc, p) => acc + ((p.product_analytics?.[0]?.purchase_count || 0) * p.price), 0);
+  const outOfStockCount = artisanProducts.filter(p => p.stock_quantity === 0).length;
+
   return (
-    <div style={{ maxWidth: '950px', margin: '40px auto', padding: '20px' }}>
+    <div style={{ maxWidth: '1100px', margin: '40px auto', padding: '0 20px', display: 'flex', flexDirection: 'column', gap: '30px' }}>
       
-      {/* Welcome Banner */}
-      <div style={{ background: 'linear-gradient(135deg, #4C6444 0%, #2E3D29 100%)', padding: '30px', borderRadius: '20px', color: 'white', marginBottom: '35px', boxShadow: '0 10px 25px rgba(76,100,68,0.15)' }}>
-        <h2 style={{ margin: '0 0 8px 0', textTransform: 'capitalize' }}>Namaskar, {currentUser?.name || "Artisan"}! 👋</h2>
-        <p style={{ margin: 0, opacity: 0.9, fontSize: '0.95rem' }}>
-          Manage your inventory workshop registry for your studio located in <strong>📍 {currentUser?.district || "West Bengal"}</strong>.
-        </p>
+      {/* HEADER BANNER */}
+      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '20px', alignItems: 'stretch' }}>
+        <div style={{ background: 'linear-gradient(135deg, #4C6444 0%, #2E3D29 100%)', padding: '30px', borderRadius: '24px', color: 'white', boxShadow: '0 10px 25px rgba(76,100,68,0.15)', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+          <h2 style={{ margin: '0 0 8px 0', textTransform: 'capitalize', fontSize: '1.75rem' }}>Namaskar, {currentUser?.name || "Artisan"}! 👋</h2>
+          <p style={{ margin: 0, opacity: 0.9, fontSize: '0.95rem' }}>Manage your live stock, track purchases, or archive catalog items below.</p>
+        </div>
+
+        <div style={{ background: '#FFFDF9', border: '2px solid #E6D5BC', padding: '25px', borderRadius: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', boxShadow: '0 4px 15px rgba(0,0,0,0.02)' }}>
+          <span style={{ fontSize: '2rem', marginBottom: '8px' }}>📜</span>
+          <h4 style={{ margin: '0 0 4px 0', color: '#5C4033', fontSize: '0.95rem', fontWeight: 'bold' }}>GI Origin Verified</h4>
+          <span style={{ backgroundColor: '#F4EBE1', color: '#8B5A2B', padding: '3px 12px', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 'bold', textTransform: 'uppercase' }}>
+            {currentUser?.district || "West Bengal"} Region
+          </span>
+        </div>
       </div>
 
-      {/* Main Upload Form Container */}
-      <div style={{ background: 'white', padding: '35px', borderRadius: '24px', boxShadow: '0 5px 25px rgba(0,0,0,0.04)', marginBottom: '40px' }}>
-        <h3 style={{ margin: '0 0 25px 0', color: '#5C4033', fontSize: '1.25rem', borderBottom: '1px solid #f5f5f5', paddingBottom: '10px' }}>
-          List a New Authentic Creation
-        </h3>
+      {/* METRIC TILES (Now including Out of Stock tracking) */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px' }}>
+        <div style={{ background: 'white', padding: '20px', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', borderLeft: '5px solid #4C6444' }}>
+          <span style={{ fontSize: '0.8rem', color: '#888', fontWeight: '600', textTransform: 'uppercase' }}>Active Catalog</span>
+          <h3 style={{ margin: '8px 0 0 0', fontSize: '1.6rem', color: '#333' }}>{totalItemsCount} <span style={{ fontSize: '0.9rem', color: '#666', fontWeight: 'normal' }}>Items</span></h3>
+        </div>
+        <div style={{ background: 'white', padding: '20px', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', borderLeft: '5px solid #EF4444' }}>
+          <span style={{ fontSize: '0.8rem', color: '#888', fontWeight: '600', textTransform: 'uppercase' }}>Out of Stock</span>
+          <h3 style={{ margin: '8px 0 0 0', fontSize: '1.6rem', color: '#333' }}>{outOfStockCount} <span style={{ fontSize: '0.9rem', color: '#666', fontWeight: 'normal' }}>Alerts</span></h3>
+        </div>
+        <div style={{ background: 'white', padding: '20px', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', borderLeft: '5px solid #B25E2B' }}>
+          <span style={{ fontSize: '0.8rem', color: '#888', fontWeight: '600', textTransform: 'uppercase' }}>Total Orders</span>
+          <h3 style={{ margin: '8px 0 0 0', fontSize: '1.6rem', color: '#333' }}>{totalSalesCount} <span style={{ fontSize: '0.9rem', color: '#666', fontWeight: 'normal' }}>Units</span></h3>
+        </div>
+        <div style={{ background: 'white', padding: '20px', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', borderLeft: '5px solid #10B981' }}>
+          <span style={{ fontSize: '0.8rem', color: '#888', fontWeight: '600', textTransform: 'uppercase' }}>Net Earnings</span>
+          <h3 style={{ margin: '8px 0 0 0', fontSize: '1.6rem', color: '#10B981', fontWeight: 'bold' }}>₹{totalRevenueGenerated}</h3>
+        </div>
+      </div>
 
+      {/* UPLOAD FORM CARD */}
+      <div style={{ background: 'white', padding: '35px', borderRadius: '24px', boxShadow: '0 5px 25px rgba(0,0,0,0.04)' }}>
+        <h3 style={{ margin: '0 0 25px 0', color: '#5C4033', fontSize: '1.25rem', borderBottom: '1px solid #f5f5f5', paddingBottom: '10px' }}>List a New Authentic Creation</h3>
         <form onSubmit={handleProductUploadSubmit} style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: '30px', alignItems: 'start' }}>
-          
           <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', alignItems: 'center', background: '#fcfcfc', padding: '20px', borderRadius: '16px', border: '2px dashed #ddd', textAlign: 'center' }}>
-            <label style={{ cursor: publishing ? 'not-allowed' : 'pointer', width: '100%' }}>
-              {imagePreview ? (
-                <img src={imagePreview} alt="product asset preview" style={{ width: '100%', height: '200px', objectFit: 'cover', borderRadius: '8px' }} />
-              ) : (
+            <label style={{ cursor: 'pointer', width: '100%' }}>
+              {imagePreview ? <img src={imagePreview} alt="preview" style={{ width: '100%', height: '200px', objectFit: 'cover', borderRadius: '8px' }} /> : (
                 <div style={{ height: '200px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#f5f5f5', color: '#777', borderRadius: '8px', fontSize: '0.9rem', gap: '10px' }}>
-                  <span style={{ fontSize: '2.5rem' }}>📸</span>
-                  <span>Click to Upload Product Photo</span>
+                  <span style={{ fontSize: '2.5rem' }}>📸</span><span>Click to Upload Product Photo</span>
                 </div>
               )}
               <input type="file" accept="image/*" disabled={publishing} onChange={handleImageChange} style={{ display: 'none' }} />
             </label>
-            {imageFile && <span style={{ fontSize: '0.8rem', color: '#666', wordBreak: 'break-all' }}>{imageFile.name}</span>}
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             <div>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', fontSize: '0.9rem', color: '#333' }}>Craft Name / Product Title</label>
-              <input type="text" required disabled={publishing} value={productName} onChange={(e) => setProductName(e.target.value)} placeholder="e.g., Authentic Handcrafted Dhakai Jamdani Saree" style={{ width: '100%', padding: '12px 16px', borderRadius: '8px', border: '1px solid #ccc', outline: 'none' }} />
+              <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Craft Name / Product Title</label>
+              <input type="text" required disabled={publishing} value={productName} onChange={(e) => setProductName(e.target.value)} placeholder="e.g., Handcrafted Dhakai Jamdani Saree" style={{ width: '100%', padding: '12px 16px', borderRadius: '8px', border: '1px solid #ccc', outline: 'none' }} />
             </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+            
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px' }}>
               <div>
-                <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', fontSize: '0.9rem', color: '#333' }}>Price (INR ₹)</label>
+                <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Price (INR ₹)</label>
                 <input type="number" required min="1" disabled={publishing} value={price} onChange={(e) => setPrice(e.target.value)} placeholder="₹ 4500" style={{ width: '100%', padding: '12px 16px', borderRadius: '8px', border: '1px solid #ccc', outline: 'none' }} />
               </div>
-
               <div>
-                <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', fontSize: '0.9rem', color: '#333' }}>Product Category Mapping</label>
+                <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Initial Stock Units</label>
+                <input type="number" required min="0" disabled={publishing} value={stockQuantity} onChange={(e) => setStockQuantity(e.target.value)} placeholder="10" style={{ width: '100%', padding: '12px 16px', borderRadius: '8px', border: '1px solid #ccc', outline: 'none' }} />
+              </div>
+              <div>
+                <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Category Mapping</label>
                 <select disabled={publishing} value={category} onChange={(e) => setCategory(e.target.value)} style={{ width: '100%', padding: '12px 16px', borderRadius: '8px', border: '1px solid #ccc', backgroundColor: '#fff', outline: 'none' }}>
                   {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
                 </select>
@@ -182,66 +220,83 @@ function SellerDashboard({ currentUser }) {
             </div>
 
             <div>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', fontSize: '0.9rem', color: '#333' }}>Artisan Craft Narrative / Description</label>
-              <textarea rows="4" disabled={publishing} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Describe the materials used, historical weaving patterns..." style={{ width: '100%', padding: '12px 16px', borderRadius: '8px', border: '1px solid #ccc', outline: 'none', resize: 'vertical', fontFamily: 'inherit' }} />
+              <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Artisan Craft Narrative</label>
+              <textarea rows="3" disabled={publishing} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Describe materials, patterns..." style={{ width: '100%', padding: '12px 16px', borderRadius: '8px', border: '1px solid #ccc', outline: 'none', resize: 'vertical', fontFamily: 'inherit' }} />
             </div>
-
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <button type="submit" disabled={publishing} style={{ padding: '14px 40px', borderRadius: '8px', fontSize: '1rem', cursor: publishing ? 'not-allowed' : 'pointer', background: '#4C6444', color: 'white', border: 'none', fontWeight: 'bold', boxShadow: '0 4px 12px rgba(76,100,68,0.2)' }}>
-                {publishing ? "Publishing Upload Rows..." : "Publish Item to Live Catalog ✓"}
-              </button>
+              <button type="submit" disabled={publishing} style={{ padding: '14px 40px', borderRadius: '8px', fontSize: '1rem', cursor: 'pointer', background: '#4C6444', color: 'white', border: 'none', fontWeight: 'bold' }}>Publish Item to Live Catalog ✓</button>
             </div>
           </div>
-
         </form>
       </div>
 
-      {/* 📊 LIVE ARTISAN ANALYTICS ENGINE SCORECARD MATRIX TABLE */}
+      {/* LIVE INVENTORY MANAGEMENT TABLE */}
       <div style={{ background: 'white', padding: '35px', borderRadius: '24px', boxShadow: '0 5px 25px rgba(0,0,0,0.04)' }}>
-        <h3 style={{ margin: '0 0 5px 0', color: '#5C4033', fontSize: '1.25rem' }}>
-          Live Product Performance Analytics
-        </h3>
-        <p style={{ margin: '0 0 25px 0', color: '#777', fontSize: '0.88rem' }}>
-          Monitor live customer impression matrices and purchase frequencies mapped from your server metrics.
-        </p>
+        <h3 style={{ margin: '0 0 5px 0', color: '#5C4033', fontSize: '1.25rem' }}>Inventory Status & Quick Controls</h3>
+        <p style={{ margin: '0 0 25px 0', color: '#777', fontSize: '0.88rem' }}>Control stock levels, track purchases, or temporarily archive listings from the storefront.</p>
 
-        {loadingMetrics ? (
-          <div style={{ textAlign: 'center', padding: '20px', color: '#666' }}>Syncing data rows with PostgreSQL...</div>
-        ) : artisanProducts.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '30px', color: '#999', backgroundColor: '#fdfdfd', borderRadius: '12px', border: '1px dashed #eee' }}>
-            No live metrics available. Once you list a craft, its click tracking stream will render here.
-          </div>
+        {loadingMetrics ? <div style={{ textAlign: 'center', padding: '20px' }}>Syncing rows with database...</div> : artisanProducts.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '30px', color: '#999', borderRadius: '12px', border: '1px dashed #eee' }}>No live metrics available.</div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8F9FA', borderBottom: '2px solid #EAEAEA' }}>
-                  <th style={{ padding: '14px', color: '#555', fontWeight: '600', fontSize: '0.9rem' }}>Product ID</th>
-                  <th style={{ padding: '14px', color: '#555', fontWeight: '600', fontSize: '0.9rem' }}>Craft Title</th>
-                  <th style={{ padding: '14px', color: '#555', fontWeight: '600', fontSize: '0.9rem' }}>Category</th>
-                  <th style={{ padding: '14px', color: '#555', fontWeight: '600', fontSize: '0.9rem' }}>Price</th>
-                  <th style={{ padding: '14px', color: '#4C6444', fontWeight: 'bold', fontSize: '0.9rem', backgroundColor: '#EDF4EC' }}>👁 View Count</th>
-                  <th style={{ padding: '14px', color: '#B25E2B', fontWeight: 'bold', fontSize: '0.9rem', backgroundColor: '#FFF5EE' }}>🛍 Purchase Count</th>
+                  <th style={{ padding: '14px', color: '#555', fontSize: '0.9rem' }}>Craft Title</th>
+                  <th style={{ padding: '14px', color: '#555', fontSize: '0.9rem' }}>Price</th>
+                  <th style={{ padding: '14px', color: '#555', fontSize: '0.9rem' }}>Stock Status</th>
+                  <th style={{ padding: '14px', color: '#555', fontSize: '0.9rem' }}>Visibility</th>
+                  <th style={{ padding: '14px', color: '#555', fontSize: '0.9rem', textAlign: 'center' }}>Quick Dashboard Controls</th>
                 </tr>
               </thead>
               <tbody>
                 {artisanProducts.map((product) => {
-                  // Safely extracts the linked tracking row array values generated by your SQL triggers
-                  const analytics = Array.isArray(product.product_analytics) 
-                    ? product.product_analytics[0] 
-                    : product.product_analytics;
-
+                  const isOutOfStock = product.stock_quantity <= 0;
                   return (
-                    <tr key={product.id} style={{ borderBottom: '1px solid #F0F0F0', transition: 'background-color 0.2s' }} onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#FAFBF9'} onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}>
-                      <td style={{ padding: '14px', fontSize: '0.88rem', color: '#777', fontWeight: 'bold' }}>#{product.id}</td>
-                      <td style={{ padding: '14px', fontSize: '0.92rem', fontWeight: '600', color: '#333' }}>{product.name}</td>
-                      <td style={{ padding: '14px', fontSize: '0.88rem', color: '#666' }}><span style={{ backgroundColor: '#F0F0F0', padding: '4px 10px', borderRadius: '12px' }}>{product.category}</span></td>
-                      <td style={{ padding: '14px', fontSize: '0.92rem', fontWeight: 'bold', color: '#4C6444' }}>₹{product.price}</td>
-                      <td style={{ padding: '14px', fontSize: '1rem', fontWeight: 'bold', color: '#2E3D29', backgroundColor: '#F5FAF4' }}>
-                        {analytics?.view_count ?? 0}
+                    <tr key={product.id} style={{ borderBottom: '1px solid #F0F0F0', opacity: product.is_archived ? 0.6 : 1 }}>
+                      <td style={{ padding: '14px', fontSize: '0.92rem', fontWeight: '600' }}>
+                        {product.name}
+                        {product.is_archived && <span style={{ marginLeft: '8px', fontSize: '0.75rem', backgroundColor: '#E5E7EB', color: '#374151', padding: '2px 6px', borderRadius: '4px' }}>Archived</span>}
                       </td>
-                      <td style={{ padding: '14px', fontSize: '1rem', fontWeight: 'bold', color: '#A04E1B', backgroundColor: '#FFFAF7' }}>
-                        {analytics?.purchase_count ?? 0}
+                      <td style={{ padding: '14px', fontSize: '0.92rem', fontWeight: 'bold', color: '#4C6444' }}>₹{product.price}</td>
+                      
+                      {/* STOCK LEVEL DISPLAY */}
+                      <td style={{ padding: '14px', fontSize: '0.88rem' }}>
+                        {isOutOfStock ? (
+                          <span style={{ backgroundColor: '#FEE2E2', color: '#EF4444', padding: '4px 10px', borderRadius: '12px', fontWeight: 'bold' }}>🔴 Sold Out</span>
+                        ) : product.stock_quantity <= 3 ? (
+                          <span style={{ backgroundColor: '#FEF3C7', color: '#D97706', padding: '4px 10px', borderRadius: '12px', fontWeight: 'bold' }}>⚠️ Low Stock ({product.stock_quantity})</span>
+                        ) : (
+                          <span style={{ backgroundColor: '#D1FAE5', color: '#10B981', padding: '4px 10px', borderRadius: '12px', fontWeight: 'bold' }}>🍏 In Stock ({product.stock_quantity})</span>
+                        )}
+                      </td>
+
+                      {/* ARCHIVE VISIBILITY STATUS */}
+                      <td style={{ padding: '14px', fontSize: '0.88rem' }}>
+                        {product.is_archived ? (
+                          <span style={{ color: '#9CA3AF' }}>Hidden from Store</span>
+                        ) : (
+                          <span style={{ color: '#10B981', fontWeight: '600' }}>Public Live</span>
+                        )}
+                      </td>
+
+                      {/* NEW QUICK CONTROLS */}
+                      <td style={{ padding: '14px', display: 'flex', gap: '10px', justifyContent: 'center' }}>
+                        <button 
+                          onClick={() => handleToggleArchive(product.id, product.is_archived)}
+                          style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #ccc', background: '#fff', cursor: 'pointer', fontSize: '0.8rem', fontWeight: '600' }}
+                        >
+                          {product.is_archived ? "📁 Unarchive" : "👁️ Archive"}
+                        </button>
+                        
+                        {!isOutOfStock && (
+                          <button 
+                            onClick={() => handleMarkSoldOut(product.id)}
+                            style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', background: '#FEE2E2', color: '#EF4444', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold' }}
+                          >
+                            💥 Mark Sold Out
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );
@@ -251,7 +306,6 @@ function SellerDashboard({ currentUser }) {
           </div>
         )}
       </div>
-
     </div>
   );
 }
