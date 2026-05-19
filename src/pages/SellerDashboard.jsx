@@ -1,158 +1,257 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { toast } from 'react-hot-toast';
+import { supabase } from '../supabaseClient';
 
-function SellerDashboard({ onAddNewProduct, currentUser }) {
-  // 1. Form Field States
+function SellerDashboard({ currentUser }) {
   const [productName, setProductName] = useState('');
   const [price, setPrice] = useState('');
-  const [category, setCategory] = useState('Pottery');
-  const [customCategory, setCustomCategory] = useState('');
+  const [category, setCategory] = useState('Saree');
+  const [description, setDescription] = useState('');
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
+  const [publishing, setPublishing] = useState(false);
   
-  // Local state to simulate live inventory updates in the dashboard list
-  const [myInventory, setMyInventory] = useState([
-    { id: 101, name: "Traditional Terracotta Radha-Krishna", price: 1200, category: "Pottery", sales: 14 },
-    { id: 102, name: "Premium Lalpar cotton handloom", price: 2400, category: "Clothing", sales: 8 }
-  ]);
+  // Analytics tracking state vectors
+  const [artisanProducts, setArtisanProducts] = useState([]);
+  const [loadingMetrics, setLoadingMetrics] = useState(true);
 
-  const handleAddProductSubmit = (e) => {
+  const categories = ['Saree', 'Clay Art', 'Handloom Clothes', 'Traditional Crafts'];
+
+  // 📥 Fetch existing products along with their live cloud analytics counters
+  const fetchArtisanInventoryMetrics = async () => {
+    if (!currentUser?.id) return;
+    try {
+      // Performs a relational lookup linking products to their product_analytics rows
+      const { data, error } = await supabase
+        .from('products')
+        .select(`
+          id,
+          name,
+          price,
+          category,
+          created_at,
+          product_analytics (
+            view_count,
+            purchase_count
+          )
+        `)
+        .eq('seller_id', currentUser.id)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setArtisanProducts(data || []);
+    } catch (error) {
+      console.error("Failed to sync metrics from cloud:", error);
+    } finally {
+      setLoadingMetrics(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchArtisanInventoryMetrics();
+  }, [currentUser]);
+
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setImageFile(file);
+      setImagePreview(URL.createObjectURL(file));
+    }
+  };
+
+  const handleProductUploadSubmit = async (e) => {
     e.preventDefault();
 
-    if (!productName.trim() || !price.trim()) {
-      alert("Please fill out all fields.");
+    if (!currentUser || currentUser.role !== 'seller') {
+      toast.error("Unauthorized: You must be logged into an Artisan account to publish items.");
       return;
     }
 
-    // Determine the finalized craft category segment label
-    const finalizedCategory = category === 'Other' ? customCategory : category;
+    if (!imageFile) {
+      toast.error("Please select a product photo before publishing!");
+      return;
+    }
 
-    // Create a normalized product object
-    const newCraftProduct = {
-      id: Date.now(), // Simulates auto-increment primary key
-      name: productName,
-      price: parseFloat(price),
-      category: finalizedCategory || "General Craft",
-      // Pulls the artisan's registered home region dynamically from their auth profile session!
-      district: currentUser?.district || "Nadia", 
-      sales: 0
-    };
+    setPublishing(true);
+    const uploadToastId = toast.loading("Uploading photo and writing product details to cloud...");
 
-    // 🎯 Step A: Inject it into the central marketplace state (App.jsx)
-    onAddNewProduct(newCraftProduct);
+    try {
+      const fileExtension = imageFile.name.split('.').pop();
+      const uniqueFileName = `${currentUser.id}_${Date.now()}.${fileExtension}`;
+      
+      const { error: storageError } = await supabase.storage
+        .from('products')
+        .upload(uniqueFileName, imageFile, { cacheControl: '3600', upsert: true });
 
-    // Step B: Update the seller's local dashboard view list
-    setMyInventory(prev => [newCraftProduct, ...prev]);
+      if (storageError) throw storageError;
 
-    // Clear form inputs
-    setProductName('');
-    setPrice('');
-    setCustomCategory('');
-    alert(`🎉 Successfully Listed "${productName}"! It is now live under ${newCraftProduct.district} district filters.`);
+      const { data: urlData } = supabase.storage
+        .from('products')
+        .getPublicUrl(uniqueFileName);
+
+      const publicImageUrl = urlData.publicUrl;
+
+      const { error: dbError } = await supabase
+        .from('products')
+        .insert([
+          {
+            seller_id: currentUser.id,
+            name: productName,
+            price: parseFloat(price),
+            category: category,
+            description: description || null,
+            district: currentUser.district || 'Kolkata',
+            image_url: publicImageUrl 
+          }
+        ]);
+
+      if (dbError) throw dbError;
+
+      setProductName('');
+      price('');
+      setDescription('');
+      setCategory('Saree');
+      setImageFile(null);
+      setImagePreview(null);
+
+      toast.success("🎉 Product published beautifully with its photo! It is now live.", { id: uploadToastId });
+      
+      // Refresh the metrics view array so the item immediately pops into the dashboard metrics table below!
+      fetchArtisanInventoryMetrics();
+
+    } catch (error) {
+      console.error("Database listing creation sequence failed:", error);
+      toast.error(`Listing Failure: ${error.message}`, { id: uploadToastId });
+    } finally {
+      setPublishing(false);
+    }
   };
 
   return (
-    <div style={{ maxWidth: '1100px', margin: '40px auto', padding: '20px', animation: 'fadeIn 0.4s ease' }}>
+    <div style={{ maxWidth: '950px', margin: '40px auto', padding: '20px' }}>
       
-      {/* Dashboard Top Header Banner */}
-      <div style={{ display: 'flex', justifyBetween: 'space-between', alignItems: 'center', background: 'linear-gradient(135deg, var(--earth-brown), #5d4037)', color: 'white', padding: '30px', borderRadius: '20px', marginBottom: '40px', boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }}>
-        <div>
-          <h2 style={{ margin: 0, fontSize: '1.8rem' }}>Welcome to Your Workshop Panel</h2>
-          <p style={{ margin: '5px 0 0 0', opacity: 0.9 }}>
-            Artisan Entity: <b>{currentUser?.name || "Santu Ghosh Crafts"}</b> | Sourcing Hub: <span style={{ background: 'rgba(255,255,255,0.2)', padding: '2px 10px', borderRadius: '20px', fontSize: '0.85rem' }}>📍 {currentUser?.district || "Bankura"}</span>
-          </p>
-        </div>
-        <span style={{ fontSize: '3rem' }}>🏬</span>
+      {/* Welcome Banner */}
+      <div style={{ background: 'linear-gradient(135deg, #4C6444 0%, #2E3D29 100%)', padding: '30px', borderRadius: '20px', color: 'white', marginBottom: '35px', boxShadow: '0 10px 25px rgba(76,100,68,0.15)' }}>
+        <h2 style={{ margin: '0 0 8px 0', textTransform: 'capitalize' }}>Namaskar, {currentUser?.name || "Artisan"}! 👋</h2>
+        <p style={{ margin: 0, opacity: 0.9, fontSize: '0.95rem' }}>
+          Manage your inventory workshop registry for your studio located in <strong>📍 {currentUser?.district || "West Bengal"}</strong>.
+        </p>
       </div>
 
-      {/* Analytics Counter Row Layout Component */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px', marginBottom: '40px' }}>
-        <div style={{ background: 'white', padding: '20px', borderRadius: '16px', boxShadow: '0 4px 15px var(--shadow)', borderLeft: '5px solid var(--leaf-green)' }}>
-          <small style={{ color: '#888', fontWeight: 'bold' }}>MONTHLY EARNINGS</small>
-          <h3 style={{ margin: '5px 0 0 0', fontSize: '1.6rem', color: 'var(--text-main)' }}>₹36,000</h3>
-        </div>
-        <div style={{ background: 'white', padding: '20px', borderRadius: '16px', boxShadow: '0 4px 15px var(--shadow)', borderLeft: '5px solid #1e88e5' }}>
-          <small style={{ color: '#888', fontWeight: 'bold' }}>ITEMS HAND-SHIPPED</small>
-          <h3 style={{ margin: '5px 0 0 0', fontSize: '1.6rem', color: 'var(--text-main)' }}>22 Orders</h3>
-        </div>
-        <div style={{ background: 'white', padding: '20px', borderRadius: '16px', boxShadow: '0 4px 15px var(--shadow)', borderLeft: '5px solid var(--earth-brown)' }}>
-          <small style={{ color: '#888', fontWeight: 'bold' }}>ACTIVE LISTINGS</small>
-          <h3 style={{ margin: '5px 0 0 0', fontSize: '1.6rem', color: 'var(--text-main)' }}>{myInventory.length} Crafts</h3>
-        </div>
-      </div>
+      {/* Main Upload Form Container */}
+      <div style={{ background: 'white', padding: '35px', borderRadius: '24px', boxShadow: '0 5px 25px rgba(0,0,0,0.04)', marginBottom: '40px' }}>
+        <h3 style={{ margin: '0 0 25px 0', color: '#5C4033', fontSize: '1.25rem', borderBottom: '1px solid #f5f5f5', paddingBottom: '10px' }}>
+          List a New Authentic Creation
+        </h3>
 
-      {/* Main Two-Column Layout Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: '400px 1fr', gap: '30px', alignItems: 'start' }}>
-        
-        {/* COLUMN 1: DYNAMIC INVENTORY INTAKE UPLOAD FORM */}
-        <div style={{ background: 'white', padding: '30px', borderRadius: '20px', boxShadow: '0 6px 25px var(--shadow)' }}>
-          <h3 style={{ margin: '0 0 20px 0', borderBottom: '2px solid #f5f5f5', paddingBottom: '10px', color: 'var(--earth-brown)' }}>List a New Craft</h3>
+        <form onSubmit={handleProductUploadSubmit} style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: '30px', alignItems: 'start' }}>
           
-          <form onSubmit={handleAddProductSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', alignItems: 'center', background: '#fcfcfc', padding: '20px', borderRadius: '16px', border: '2px dashed #ddd', textAlign: 'center' }}>
+            <label style={{ cursor: publishing ? 'not-allowed' : 'pointer', width: '100%' }}>
+              {imagePreview ? (
+                <img src={imagePreview} alt="product asset preview" style={{ width: '100%', height: '200px', objectFit: 'cover', borderRadius: '8px' }} />
+              ) : (
+                <div style={{ height: '200px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#f5f5f5', color: '#777', borderRadius: '8px', fontSize: '0.9rem', gap: '10px' }}>
+                  <span style={{ fontSize: '2.5rem' }}>📸</span>
+                  <span>Click to Upload Product Photo</span>
+                </div>
+              )}
+              <input type="file" accept="image/*" disabled={publishing} onChange={handleImageChange} style={{ display: 'none' }} />
+            </label>
+            {imageFile && <span style={{ fontSize: '0.8rem', color: '#666', wordBreak: 'break-all' }}>{imageFile.name}</span>}
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             <div>
-              <label style={{ display: 'block', marginBottom: '6px', fontWeight: '600', fontSize: '0.85rem' }}>Product Title / Item Name</label>
-              <input type="text" required value={productName} onChange={e => setProductName(e.target.value)} placeholder="e.g., Hand-painted Dhokra Figure" style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #ccc', outline: 'none' }} />
+              <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', fontSize: '0.9rem', color: '#333' }}>Craft Name / Product Title</label>
+              <input type="text" required disabled={publishing} value={productName} onChange={(e) => setProductName(e.target.value)} placeholder="e.g., Authentic Handcrafted Dhakai Jamdani Saree" style={{ width: '100%', padding: '12px 16px', borderRadius: '8px', border: '1px solid #ccc', outline: 'none' }} />
             </div>
 
-            <div>
-              <label style={{ display: 'block', marginBottom: '6px', fontWeight: '600', fontSize: '0.85rem' }}>Selling Price (₹ INR)</label>
-              <input type="number" required value={price} onChange={e => setPrice(e.target.value)} placeholder="Price value" style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #ccc', outline: 'none' }} />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', marginBottom: '6px', fontWeight: '600', fontSize: '0.85rem' }}>Primary Craft Category</label>
-              <select value={category} onChange={e => setCategory(e.target.value)} style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #ccc', backgroundColor: '#fff', outline: 'none' }}>
-                <option value="Pottery">Pottery / Terracotta</option>
-                <option value="Clothing">Clothing / Handloom Sarees</option>
-                <option value="Home Decor">Home Decor / Woodcraft</option>
-                <option value="Eco-friendly">Eco-friendly / Jute & Bamboo</option>
-                <option value="Other">Other Specialized Heritage Style</option>
-              </select>
-            </div>
-
-            {category === 'Other' && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
               <div>
-                <label style={{ display: 'block', marginBottom: '6px', fontWeight: '600', fontSize: '0.85rem' }}>Specify Custom Category</label>
-                <input type="text" required value={customCategory} onChange={e => setCustomCategory(e.target.value)} placeholder="e.g., Sholapith, Chhau Mask" style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #ccc', outline: 'none' }} />
+                <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', fontSize: '0.9rem', color: '#333' }}>Price (INR ₹)</label>
+                <input type="number" required min="1" disabled={publishing} value={price} onChange={(e) => setPrice(e.target.value)} placeholder="₹ 4500" style={{ width: '100%', padding: '12px 16px', borderRadius: '8px', border: '1px solid #ccc', outline: 'none' }} />
               </div>
-            )}
 
-            <button type="submit" className="add-btn" style={{ padding: '14px', borderRadius: '8px', fontSize: '1rem', fontWeight: 'bold', marginTop: '10px' }}>
-              Publish Product Live ✓
-            </button>
-          </form>
-        </div>
+              <div>
+                <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', fontSize: '0.9rem', color: '#333' }}>Product Category Mapping</label>
+                <select disabled={publishing} value={category} onChange={(e) => setCategory(e.target.value)} style={{ width: '100%', padding: '12px 16px', borderRadius: '8px', border: '1px solid #ccc', backgroundColor: '#fff', outline: 'none' }}>
+                  {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                </select>
+              </div>
+            </div>
 
-        {/* COLUMN 2: ACTIVE STOCK INVENTORY TRACKING TABLE */}
-        <div style={{ background: 'white', padding: '30px', borderRadius: '20px', boxShadow: '0 6px 25px var(--shadow)' }}>
-          <h3 style={{ margin: '0 0 20px 0', borderBottom: '2px solid #f5f5f5', paddingBottom: '10px', color: 'var(--text-main)' }}>Current Live Workshop Inventory</h3>
-          
+            <div>
+              <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', fontSize: '0.9rem', color: '#333' }}>Artisan Craft Narrative / Description</label>
+              <textarea rows="4" disabled={publishing} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Describe the materials used, historical weaving patterns..." style={{ width: '100%', padding: '12px 16px', borderRadius: '8px', border: '1px solid #ccc', outline: 'none', resize: 'vertical', fontFamily: 'inherit' }} />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="submit" disabled={publishing} style={{ padding: '14px 40px', borderRadius: '8px', fontSize: '1rem', cursor: publishing ? 'not-allowed' : 'pointer', background: '#4C6444', color: 'white', border: 'none', fontWeight: 'bold', boxShadow: '0 4px 12px rgba(76,100,68,0.2)' }}>
+                {publishing ? "Publishing Upload Rows..." : "Publish Item to Live Catalog ✓"}
+              </button>
+            </div>
+          </div>
+
+        </form>
+      </div>
+
+      {/* 📊 LIVE ARTISAN ANALYTICS ENGINE SCORECARD MATRIX TABLE */}
+      <div style={{ background: 'white', padding: '35px', borderRadius: '24px', boxShadow: '0 5px 25px rgba(0,0,0,0.04)' }}>
+        <h3 style={{ margin: '0 0 5px 0', color: '#5C4033', fontSize: '1.25rem' }}>
+          Live Product Performance Analytics
+        </h3>
+        <p style={{ margin: '0 0 25px 0', color: '#777', fontSize: '0.88rem' }}>
+          Monitor live customer impression matrices and purchase frequencies mapped from your server metrics.
+        </p>
+
+        {loadingMetrics ? (
+          <div style={{ textAlign: 'center', padding: '20px', color: '#666' }}>Syncing data rows with PostgreSQL...</div>
+        ) : artisanProducts.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '30px', color: '#999', backgroundColor: '#fdfdfd', borderRadius: '12px', border: '1px dashed #eee' }}>
+            No live metrics available. Once you list a craft, its click tracking stream will render here.
+          </div>
+        ) : (
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
               <thead>
-                <tr style={{ borderBottom: '2px solid #eee', color: '#888', fontSize: '0.9rem' }}>
-                  <th style={{ padding: '12px' }}>Craft Details</th>
-                  <th style={{ padding: '12px' }}>Category</th>
-                  <th style={{ padding: '12px' }}>Unit Price</th>
-                  <th style={{ padding: '12px' }}>Units Sold</th>
-                  <th style={{ padding: '12px' }}>Status</th>
+                <tr style={{ backgroundColor: '#F8F9FA', borderBottom: '2px solid #EAEAEA' }}>
+                  <th style={{ padding: '14px', color: '#555', fontWeight: '600', fontSize: '0.9rem' }}>Product ID</th>
+                  <th style={{ padding: '14px', color: '#555', fontWeight: '600', fontSize: '0.9rem' }}>Craft Title</th>
+                  <th style={{ padding: '14px', color: '#555', fontWeight: '600', fontSize: '0.9rem' }}>Category</th>
+                  <th style={{ padding: '14px', color: '#555', fontWeight: '600', fontSize: '0.9rem' }}>Price</th>
+                  <th style={{ padding: '14px', color: '#4C6444', fontWeight: 'bold', fontSize: '0.9rem', backgroundColor: '#EDF4EC' }}>👁 View Count</th>
+                  <th style={{ padding: '14px', color: '#B25E2B', fontWeight: 'bold', fontSize: '0.9rem', backgroundColor: '#FFF5EE' }}>🛍 Purchase Count</th>
                 </tr>
               </thead>
               <tbody>
-                {myInventory.map((craft) => (
-                  <tr key={craft.id} style={{ borderBottom: '1px solid #f5f5f5', fontSize: '0.95rem' }}>
-                    <td style={{ padding: '15px 12px', fontWeight: '600', color: 'var(--text-main)' }}>{craft.name}</td>
-                    <td style={{ padding: '15px 12px' }}><span className="category-tag" style={{ fontSize: '0.75rem', padding: '4px 10px' }}>{craft.category}</span></td>
-                    <td style={{ padding: '15px 12px', fontWeight: 'bold', color: 'var(--earth-brown)' }}>₹{craft.price}</td>
-                    <td style={{ padding: '15px 12px', textAlign: 'center', fontWeight: 'bold' }}>{craft.sales}</td>
-                    <td style={{ padding: '15px 12px' }}>
-                      <span style={{ color: 'var(--leaf-green)', background: '#e8f5e9', padding: '4px 10px', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 'bold' }}>Active Live</span>
-                    </td>
-                  </tr>
-                ))}
+                {artisanProducts.map((product) => {
+                  // Safely extracts the linked tracking row array values generated by your SQL triggers
+                  const analytics = Array.isArray(product.product_analytics) 
+                    ? product.product_analytics[0] 
+                    : product.product_analytics;
+
+                  return (
+                    <tr key={product.id} style={{ borderBottom: '1px solid #F0F0F0', transition: 'background-color 0.2s' }} onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#FAFBF9'} onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}>
+                      <td style={{ padding: '14px', fontSize: '0.88rem', color: '#777', fontWeight: 'bold' }}>#{product.id}</td>
+                      <td style={{ padding: '14px', fontSize: '0.92rem', fontWeight: '600', color: '#333' }}>{product.name}</td>
+                      <td style={{ padding: '14px', fontSize: '0.88rem', color: '#666' }}><span style={{ backgroundColor: '#F0F0F0', padding: '4px 10px', borderRadius: '12px' }}>{product.category}</span></td>
+                      <td style={{ padding: '14px', fontSize: '0.92rem', fontWeight: 'bold', color: '#4C6444' }}>₹{product.price}</td>
+                      <td style={{ padding: '14px', fontSize: '1rem', fontWeight: 'bold', color: '#2E3D29', backgroundColor: '#F5FAF4' }}>
+                        {analytics?.view_count ?? 0}
+                      </td>
+                      <td style={{ padding: '14px', fontSize: '1rem', fontWeight: 'bold', color: '#A04E1B', backgroundColor: '#FFFAF7' }}>
+                        {analytics?.purchase_count ?? 0}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
-        </div>
-
+        )}
       </div>
+
     </div>
   );
 }

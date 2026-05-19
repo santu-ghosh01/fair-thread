@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { supabase } from '../supabaseClient'; // 👈 Import our cloud connection bridge
+import { toast } from 'react-hot-toast';
+import { supabase } from '../supabaseClient';
 
 function Register({ setCurrentUser }) {
-  const [role, setRole] = useState('buyer'); // 'buyer' or 'seller'
+  const [role, setRole] = useState('buyer');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -24,16 +25,15 @@ function Register({ setCurrentUser }) {
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
     
-    // 🛑 Hard Validation Gate: Check 10-Digit Mobile Metric
     if (phone.length !== 10) {
-      alert("Validation Error: Mobile number must be exactly 10 digits.");
+      toast.error("Validation Error: Mobile number must be exactly 10 digits!");
       return;
     }
 
     setLoading(true);
 
     try {
-      // 🔍 Step 1: Check if the phone number already exists (Enforces one number = one account)
+      // 🔍 Structural check looking up existing entries via index maps
       const { data: existingUser, error: checkError } = await supabase
         .from('users')
         .select('phone')
@@ -41,12 +41,12 @@ function Register({ setCurrentUser }) {
         .maybeSingle();
 
       if (existingUser) {
-        alert("🛑 Registration Failed: This mobile number is already registered to another account.");
+        toast.error("Registration Failed: This mobile number is already in use.");
         setLoading(false);
         return;
       }
 
-      // 📤 Step 2: Push new user row payload to your cloud database table
+      // 📤 Write profile metadata down to your cloud user rows configuration
       const { data, error: insertError } = await supabase
         .from('users')
         .insert([
@@ -54,7 +54,7 @@ function Register({ setCurrentUser }) {
             name: fullName,
             email: email || null,
             phone: phone,
-            password: password, // Note: In a production build, this would be encrypted
+            password: password,
             role: role,
             district: role === 'seller' ? district : null
           }
@@ -64,34 +64,30 @@ function Register({ setCurrentUser }) {
 
       if (insertError) throw insertError;
 
-      // Log the newly registered account into the local React session state
       setCurrentUser(data);
+      toast.success(`Welcome to Fair Thread, ${fullName}! 🎉`);
 
-      // 🎯 Step 3: Dynamic Routing depending on Account Role
       if (role === 'seller') {
-        alert(`🎉 Artisan Account Registered for ${fullName}! Moving to Verification Gateway...`);
-        navigate('/seller/verify');
+        navigate('/seller/dashboard');
       } else {
-        alert(`👋 Welcome to Fair Thread, ${fullName}!`);
         navigate('/');
       }
 
     } catch (error) {
-      console.error("Supabase Error:", error);
-      alert(`🛑 Connection Error: ${error.message}`);
+      console.error("Supabase user ingestion failure:", error);
+      toast.error(`Connection Error: ${error.message}`);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={{ maxWidth: '450px', margin: '40px auto', padding: '35px', background: 'white', borderRadius: '24px', boxShadow: '0 10px 40px var(--shadow)' }}>
-      <h2 style={{ textAlign: 'center', color: 'var(--earth-brown)', marginBottom: '20px' }}>Join Fair Thread</h2>
+    <div style={{ maxWidth: '450px', margin: '40px auto', padding: '35px', background: 'white', borderRadius: '24px', boxShadow: '0 10px 40px rgba(0,0,0,0.05)' }}>
+      <h2 style={{ textAlign: 'center', color: '#5C4033', marginBottom: '20px' }}>Join Fair Thread</h2>
       
-      {/* Dynamic Selector Switch */}
       <div style={{ display: 'flex', gap: '10px', marginBottom: '25px', background: '#f5f5f5', padding: '4px', borderRadius: '10px' }}>
-        <button type="button" disabled={loading} onClick={() => setRole('buyer')} style={{ flex: 1, padding: '10px', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', backgroundColor: role === 'buyer' ? '#fff' : 'transparent', boxShadow: role === 'buyer' ? '0 2px 5px rgba(0,0,0,0.1)' : 'none' }}>Customer Account</button>
-        <button type="button" disabled={loading} onClick={() => setRole('seller')} style={{ flex: 1, padding: '10px', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', backgroundColor: role === 'seller' ? '#fff' : 'transparent', boxShadow: role === 'seller' ? '0 2px 5px rgba(0,0,0,0.1)' : 'none' }}>Artisan / Seller</button>
+        <button type="button" disabled={loading} onClick={() => setRole('buyer')} style={{ flex: 1, padding: '10px', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', backgroundColor: role === 'buyer' ? '#fff' : 'transparent', boxShadow: role === 'buyer' ? '0 2px 5px rgba(0,0,0,0.05)' : 'none' }}>Customer Account</button>
+        <button type="button" disabled={loading} onClick={() => setRole('seller')} style={{ flex: 1, padding: '10px', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', backgroundColor: role === 'seller' ? '#fff' : 'transparent', boxShadow: role === 'seller' ? '0 2px 5px rgba(0,0,0,0.05)' : 'none' }}>Artisan / Seller</button>
       </div>
 
       <form onSubmit={handleRegisterSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
@@ -111,7 +107,6 @@ function Register({ setCurrentUser }) {
           </div>
         </div>
 
-        {/* Dynamic District Selection Field for Sellers Only */}
         {role === 'seller' && (
           <div>
             <label style={{ display: 'block', marginBottom: '6px', fontWeight: '600', fontSize: '0.85rem' }}>Regional Workshop Location (District)</label>
@@ -126,13 +121,13 @@ function Register({ setCurrentUser }) {
           <input type="password" required disabled={loading} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #ccc', outline: 'none' }} />
         </div>
 
-        <button type="submit" className="add-btn" disabled={loading} style={{ padding: '13px', borderRadius: '8px', fontSize: '1rem', marginTop: '5px', cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1 }}>
-          {loading ? "Syncing to Cloud SQL..." : `Create ${role === 'buyer' ? 'Customer' : 'Artisan'} Account`}
+        <button type="submit" disabled={loading} style={{ padding: '13px', borderRadius: '8px', fontSize: '1rem', marginTop: '5px', cursor: loading ? 'not-allowed' : 'pointer', background: '#4C6444', color: 'white', border: 'none', fontWeight: 'bold' }}>
+          {loading ? "Writing Registry Credentials..." : `Create ${role === 'buyer' ? 'Customer' : 'Artisan'} Account`}
         </button>
       </form>
 
       <p style={{ textAlign: 'center', marginTop: '20px', color: '#666', fontSize: '0.9rem' }}>
-        Already registered? <Link to="/login" style={{ color: 'var(--leaf-green)', fontWeight: 'bold', textDecoration: 'none' }}>Sign In</Link>
+        Already registered? <Link to="/login" style={{ color: '#4C6444', fontWeight: 'bold', textDecoration: 'none' }}>Sign In</Link>
       </p>
     </div>
   );

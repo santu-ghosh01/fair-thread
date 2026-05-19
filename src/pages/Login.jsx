@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { supabase } from '../supabaseClient'; // 👈 Connects to your live cloud database engine
+import { toast } from 'react-hot-toast';
+import { supabase } from '../supabaseClient';
 
 function Login({ setCurrentUser }) {
   const [emailOrPhone, setEmailOrPhone] = useState('');
@@ -12,26 +13,23 @@ function Login({ setCurrentUser }) {
     e.preventDefault();
     const cleanInput = emailOrPhone.trim();
 
-    // 🔍 1. Identify input patterns
     const isAllNumbers = /^\d+$/.test(cleanInput);
     const hasEmailSymbol = cleanInput.includes('@');
 
-    // 🛑 STRICT FRONTEND GATEWAYS
     if (!isAllNumbers && !hasEmailSymbol) {
-      alert("🛑 Login Failed: Please enter a valid 10-digit phone number or an email address containing '@'.");
+      toast.error("Please enter a valid 10-digit phone number or an email address.");
       return;
     }
 
     if (isAllNumbers && cleanInput.length !== 10) {
-      alert("🛑 Login Failed: Mobile numbers must be exactly 10 digits long.");
+      toast.error("Mobile numbers must be exactly 10 digits long.");
       return;
     }
 
     setLoading(true);
 
     try {
-      // 🎯 2. Query your live Supabase cloud database
-      // This checks BOTH the email and phone columns in a single, efficient query path!
+      // Lookup both profile tracks inside a combined single query statement block
       const { data: user, error } = await supabase
         .from('users')
         .select('*')
@@ -41,41 +39,37 @@ function Login({ setCurrentUser }) {
       if (error) throw error;
 
       if (!user) {
-        alert("🛑 Login Failed: No account matching those credentials exists. Please sign up first!");
+        toast.error("Account not found. Please register a profile first.");
         setLoading(false);
         return;
       }
 
-      // 🔐 3. Password Verification Check
       if (user.password !== password) {
-        alert("❌ Invalid Credentials: The password you entered is incorrect. Please try again.");
+        toast.error("Incorrect password! Please try again.");
         setLoading(false);
         return;
       }
 
-      // ✅ 4. Set global session state with the real cloud database row data
       setCurrentUser(user);
+      toast.success(`Welcome back, ${user.name}! 👋`);
 
-      // 🎯 5. Dynamic Role-Based Routing Gate
       if (user.role === 'seller') {
-        alert(`🔒 Artisan Profile Verified for ${user.name}. Opening Production Panel...`);
         navigate('/seller/dashboard');
       } else {
-        alert(`👋 Welcome back, ${user.name}!`);
-        navigate(-1); // Seamlessly drops standard buyers back to their shopping grid view
+        navigate('/');
       }
 
     } catch (error) {
-      console.error("Authentication Error:", error);
-      alert(`🛑 Connection Timeout: ${error.message}`);
+      console.error("Database connection lookup dropped:", error);
+      toast.error(`Connection Error: ${error.message}`);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={{ maxWidth: '400px', margin: '60px auto', padding: '40px', background: 'white', borderRadius: '24px', boxShadow: '0 10px 40px var(--shadow)' }}>
-      <h2 style={{ textAlign: 'center', color: 'var(--earth-brown)', marginBottom: '30px' }}>Welcome Back</h2>
+    <div style={{ maxWidth: '400px', margin: '60px auto', padding: '40px', background: 'white', borderRadius: '24px', boxShadow: '0 10px 40px rgba(0,0,0,0.05)' }}>
+      <h2 style={{ textAlign: 'center', color: '#5C4033', marginBottom: '30px' }}>Welcome Back</h2>
       
       <form onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
         <div>
@@ -105,13 +99,13 @@ function Login({ setCurrentUser }) {
           />
         </div>
 
-        <button type="submit" className="add-btn" disabled={loading} style={{ padding: '14px', borderRadius: '8px', fontSize: '1rem', marginTop: '10px', cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1 }}>
-          {loading ? "Authenticating via Cloud..." : "Sign In Safely"}
+        <button type="submit" disabled={loading} style={{ padding: '14px', borderRadius: '8px', fontSize: '1rem', marginTop: '10px', cursor: loading ? 'not-allowed' : 'pointer', background: '#4C6444', color: 'white', border: 'none', fontWeight: 'bold' }}>
+          {loading ? "Authenticating Session..." : "Sign In Safely"}
         </button>
       </form>
 
       <p style={{ textAlign: 'center', marginTop: '25px', color: '#666', fontSize: '0.9rem' }}>
-        New to Fair Thread? <Link to="/register" style={{ color: 'var(--leaf-green)', fontWeight: 'bold', textDecoration: 'none' }}>Create an account</Link>
+        New to Fair Thread? <Link to="/register" style={{ color: '#4C6444', fontWeight: 'bold', textDecoration: 'none' }}>Create an account</Link>
       </p>
     </div>
   );
