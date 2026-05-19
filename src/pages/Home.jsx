@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom'; // Handles switching to the checkout page smoothly
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { toast } from 'react-hot-toast';
 
@@ -10,7 +10,7 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
   const [loading, setLoading] = useState(true);
   const [selectedProduct, setSelectedProduct] = useState(null);
   
-  const navigate = useNavigate(); // Instantiated the router redirect function
+  const navigate = useNavigate();
 
   useEffect(() => {
     const fetchMarketplaceProducts = async () => {
@@ -55,7 +55,7 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
 
   if (loading) {
     return (
-      <div style={{ textAlign: 'center', marginTop: '100px', color: '#5C4033', fontWeight: 'bold' }}>
+      <div style={{ textAlign: 'center', marginTop: '100px', color: '#4C6444', fontWeight: 'bold' }}>
         ⏳ Loading authentic West Bengal artisan products...
       </div>
     );
@@ -146,7 +146,7 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
         </div>
       )}
 
-      {/* Expanded Product Details Popup Modal Overlay Card */}
+      {/* Expanded Details Popup Modal View Layout */}
       {selectedProduct && (() => {
         const productStock = selectedProduct.stock_quantity ?? 1;
         const isProductSoldOut = productStock <= 0;
@@ -200,7 +200,7 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #eee', paddingTop: '20px', marginTop: '16px', backgroundColor: '#ffffff' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifySizing: 'border-box', justifyContent: 'space-between', borderTop: '1px solid #eee', paddingTop: '20px', marginTop: '16px', backgroundColor: '#ffffff' }}>
                   <div>
                     <span style={{ fontSize: '0.75rem', color: '#888', display: 'block', marginBottom: '2px', fontWeight: '600', letterSpacing: '0.5px' }}>PRICE</span>
                     <span style={{ fontSize: '1.8rem', fontWeight: '700', color: '#333' }}>
@@ -219,7 +219,7 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
                       style={{ 
                         padding: '12px 28px', 
                         backgroundColor: isProductSoldOut ? '#E5E7EB' : '#4C6444', 
-                        color: isProductSoldOut ? '#9CA3AF' : '#FFFFFF', 
+                        color: '#FFFFFF', 
                         border: 'none', 
                         borderRadius: '6px', 
                         fontWeight: 'bold', 
@@ -271,11 +271,16 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
                   <span style={{ color: '#4C6444' }}>₹{totalCartPrice}</span>
                 </div>
                 
-                {/* Routes directly to your new Stepper checkout flow page */}
+                {/* 🔒 FIXED AUTH CHECKOUT REDIRECTION ACTION GUARD */}
                 <button 
                   onClick={() => {
                     onCloseCart();
-                    navigate('/checkout');
+                    if (!currentUser) {
+                      toast.error("🔒 Please sign in to your account profile to access the secure payment routing gateway!");
+                      navigate('/login');
+                    } else {
+                      navigate('/checkout');
+                    }
                   }}
                   style={{ width: '100%', padding: '14px', backgroundColor: '#4C6444', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 'bold', cursor: 'pointer', fontSize: '1rem' }}
                 >
