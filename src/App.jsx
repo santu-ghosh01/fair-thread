@@ -7,7 +7,8 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import MyProfile from './pages/MyProfile';
 import SellerDashboard from './pages/SellerDashboard';
-import Checkout from './pages/Checkout'; // 📥 Imported the new checkout page
+import Checkout from './pages/Checkout';
+import MyOrders from './pages/MyOrders'; // 📥 Added Import
 
 function App() {
   const [currentUser, setCurrentUser] = useState(() => {
@@ -78,8 +79,6 @@ function App() {
               />
             } 
           />
-          
-          {/* ⚡ Dedicated Checkout Sandbox Route */}
           <Route 
             path="/checkout" 
             element={
@@ -90,6 +89,9 @@ function App() {
               />
             } 
           />
+          
+          {/* 📋 Registered Order History Timeline Route */}
+          <Route path="/my-orders" element={<MyOrders currentUser={currentUser} />} />
 
           <Route path="/login" element={<Login setCurrentUser={setCurrentUser} />} />
           <Route path="/register" element={<Register setCurrentUser={setCurrentUser} />} />

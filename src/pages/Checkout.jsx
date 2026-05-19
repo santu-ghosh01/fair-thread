@@ -5,7 +5,7 @@ import { toast } from 'react-hot-toast';
 
 function Checkout({ currentUser, cartItems, setCartItems }) {
   const navigate = useNavigate();
-  const [checkoutStep, setCheckoutStep] = useState(1); // 1 = Address, 2 = Payment Selection
+  const [checkoutStep, setCheckoutStep] = useState(1); 
   const [paymentMethod, setPaymentMethod] = useState('upi');
 
   // Address Input States
@@ -25,7 +25,6 @@ function Checkout({ currentUser, cartItems, setCartItems }) {
   
   const [processingPayment, setProcessingPayment] = useState(false);
 
-  // 🔒 HARD URL ACCESS INTERACTION GUARD RAIL
   useEffect(() => {
     if (!currentUser) {
       toast.error("Access Denied: Please log in to synchronize secure session parameters!");
@@ -65,7 +64,6 @@ function Checkout({ currentUser, cartItems, setCartItems }) {
   const handleFinalizeTransaction = async (e) => {
     e.preventDefault();
 
-    // 🔒 FIXED VALIDATION: QR scanning bypasses text handle checks smoothly
     if (paymentMethod === 'upi' && !showQR && !isUpiVerified) {
       toast.error("Please verify your UPI ID handle before proceeding!");
       return;
@@ -76,31 +74,47 @@ function Checkout({ currentUser, cartItems, setCartItems }) {
     }
 
     setProcessingPayment(true);
-    const paymentToastId = toast.loading(
-      paymentMethod === 'upi' 
-        ? (showQR ? "Verifying QR transaction clearance..." : "Awaiting mobile app authorization prompt...") 
-        : "Encrypting parameters and communicating with standard payment gateways..."
-    );
+    const paymentToastId = toast.loading("Processing secure sandbox transaction clearance...");
+
+    let finalShippingDestination = "";
+    if (useProfileAddress) {
+      const p = currentUser?.address;
+      finalShippingDestination = `${p?.street || ''}, ${p?.city || ''} - ${p?.pinCode || ''}`;
+    } else {
+      finalShippingDestination = manualAddress.trim();
+    }
 
     try {
-      // Loop out database metrics updates sequentially
+      // Core loop: Write rows to your orders database history tables and sync indicators
       for (const item of cartItems) {
-        const { error } = await supabase.rpc('increment_purchase_count', { target_product_id: item.id });
-        if (error) throw error;
+        await supabase.rpc('increment_purchase_count', { target_product_id: item.id });
+
+        const { error: orderError } = await supabase
+          .from('orders')
+          .insert([
+            {
+              user_id: currentUser?.id, 
+              buyer_name: currentUser?.name || 'Anonymous Client',
+              product_id: item.id,
+              product_name: item.name,
+              price: item.price,
+              image_url: item.image_url,
+              shipping_address: finalShippingDestination
+            }
+          ]);
+        
+        if (orderError) throw orderError;
       }
 
-      toast.success("🎉 Payment Authorized! Order processed and backend metrics subtracted live.", { 
-        id: paymentToastId, 
-        duration: 5000 
-      });
+      toast.success("🎉 Payment Authorized! Order processed and written to logs.", { id: paymentToastId, duration: 5000 });
       
       if (typeof setCartItems === 'function') {
         setCartItems([]);
       }
-      navigate('/'); 
+      navigate('/my-orders'); // Redirect straight to history page timeline
     } catch (err) {
       console.error(err);
-      toast.error("Transaction clearing timed out.", { id: paymentToastId });
+      toast.error("Transaction confirmation timed out: " + err.message, { id: paymentToastId });
     } finally {
       setProcessingPayment(false);
     }
@@ -135,7 +149,7 @@ function Checkout({ currentUser, cartItems, setCartItems }) {
               <label style={{ display: 'flex', alignItems: 'start', gap: '12px', background: '#f8fafc', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', cursor: 'pointer' }}>
                 <input type="checkbox" checked={useProfileAddress} onChange={(e) => setUseProfileAddress(e.target.checked)} style={{ marginTop: '4px' }} />
                 <div style={{ fontSize: '0.9rem', color: '#334155', lineHeight: '1.5' }}>
-                  <strong style={{ color: '#0f172a' }}>Use Saved Profile Registry Address</strong>
+                  <strong>Use Saved Profile Registry Address</strong>
                   <div style={{ marginTop: '4px', color: '#64748b' }}>
                     {currentUser.address.street}, {currentUser.address.city} - {currentUser.address.pinCode} ({currentUser.address.district || 'West Bengal'})
                   </div>
@@ -233,7 +247,7 @@ function Checkout({ currentUser, cartItems, setCartItems }) {
                   </div>
                   <div>
                     <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.85rem', fontWeight: '600', color: '#475569' }}>Cardholder Full Name</label>
-                    <input type="text" required disabled={processingPayment} value={cardName} onChange={(e) => setCardName(e.target.value)} placeholder="Santu Ghosh" style={{ width: '100%', padding: '11px 14px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '0.95rem' }} />
+                    <input type="text" required disabled={processingPayment} value={cardName} onChange={(e) => setCardName(e.target.value)} placeholder="Santu Ghosh" style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '0.95rem' }} />
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
                     <div>
