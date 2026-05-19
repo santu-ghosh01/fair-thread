@@ -15,6 +15,11 @@ function SellerDashboard({ currentUser }) {
   const [artisanProducts, setArtisanProducts] = useState([]);
   const [loadingMetrics, setLoadingMetrics] = useState(true);
 
+  // 🎯 IN-APP MODAL STATE CHANNELS
+  const [isRestockModalOpen, setIsRestockModalOpen] = useState(false);
+  const [activeRestockProduct, setActiveRestockProduct] = useState(null);
+  const [restockAmountInput, setRestockAmountInput] = useState('1');
+
   const categories = ['Saree', 'Clay Art', 'Handloom Clothes', 'Traditional Crafts'];
 
   const fetchArtisanInventoryMetrics = async () => {
@@ -39,14 +44,19 @@ function SellerDashboard({ currentUser }) {
     fetchArtisanInventoryMetrics();
   }, [currentUser]);
 
-  // ➕ NEW: Incremental Restock Function Loop
-  const handleRestockInventory = async (productId, currentStock) => {
-    const inputAmount = window.prompt("How many new units of this craft would you like to add to your stock?");
-    
-    // Safety verification check on inputs
-    if (inputAmount === null) return; // User clicked cancel
-    const parsedAmount = parseInt(inputAmount);
-    
+  // 🔄 Trigger state modal drawer instead of window.prompt
+  const handleOpenRestockModal = (product) => {
+    setActiveRestockProduct(product);
+    setRestockAmountInput('1');
+    setIsRestockModalOpen(true);
+  };
+
+  // ➕ Cloud handler transaction block matching your custom modal
+  const handleRestockInventorySubmit = async (e) => {
+    e.preventDefault();
+    if (!activeRestockProduct) return;
+
+    const parsedAmount = parseInt(restockAmountInput);
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
       toast.error("Please enter a valid positive number for stock adjustment!");
       return;
@@ -54,23 +64,24 @@ function SellerDashboard({ currentUser }) {
 
     const restockToastId = toast.loading("Updating stock values on PostgreSQL cloud matrix...");
     try {
-      const newStockTotal = currentStock + parsedAmount;
+      const newStockTotal = (activeRestockProduct.stock_quantity || 0) + parsedAmount;
 
       const { error } = await supabase
         .from('products')
         .update({ stock_quantity: newStockTotal })
-        .eq('id', productId);
+        .eq('id', activeRestockProduct.id);
 
       if (error) throw error;
 
-      toast.success(`🎉 Successfully restocked! Added ${parsedAmount} units.`, { id: restockToastId });
-      fetchArtisanInventoryMetrics(); // Live grid values updates instantly
+      toast.success(`🎉 Successfully restocked! Added ${parsedAmount} units to ${activeRestockProduct.name}.`, { id: restockToastId });
+      setIsRestockModalOpen(false);
+      setActiveRestockProduct(null);
+      fetchArtisanInventoryMetrics(); 
     } catch (error) {
       toast.error(`Adjustment Failed: ${error.message}`, { id: restockToastId });
     }
   };
 
-  // Handle Quick Toggle for Archive Status
   const handleToggleArchive = async (productId, currentStatus) => {
     try {
       const { error } = await supabase
@@ -86,7 +97,6 @@ function SellerDashboard({ currentUser }) {
     }
   };
 
-  // Handle Quick Toggle for Sold Out
   const handleMarkSoldOut = async (productId) => {
     try {
       const { error } = await supabase
@@ -167,14 +177,13 @@ function SellerDashboard({ currentUser }) {
     }
   };
 
-  // Metric aggregates
   const totalItemsCount = artisanProducts.length;
   const totalSalesCount = artisanProducts.reduce((acc, p) => acc + (p.product_analytics?.[0]?.purchase_count || 0), 0);
   const totalRevenueGenerated = artisanProducts.reduce((acc, p) => acc + ((p.product_analytics?.[0]?.purchase_count || 0) * p.price), 0);
   const outOfStockCount = artisanProducts.filter(p => p.stock_quantity === 0).length;
 
   return (
-    <div style={{ maxWidth: '1100px', margin: '40px auto', padding: '0 20px', display: 'flex', flexDirection: 'column', gap: '30px' }}>
+    <div style={{ maxWidth: '1100px', margin: '40px auto', padding: '0 20px', display: 'flex', flexDirection: 'column', gap: '30px', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif' }}>
       
       {/* HEADER BANNER */}
       <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '20px', alignItems: 'stretch' }}>
@@ -261,7 +270,7 @@ function SellerDashboard({ currentUser }) {
         </form>
       </div>
 
-      {/* LIVE INVENTORY MANAGEMENT TABLE WITH LIVE RESTOCK ACTION */}
+      {/* INVENTORY MANAGEMENT TABLE */}
       <div style={{ background: 'white', padding: '35px', borderRadius: '24px', boxShadow: '0 5px 25px rgba(0,0,0,0.04)' }}>
         <h3 style={{ margin: '0 0 5px 0', color: '#5C4033', fontSize: '1.25rem' }}>Inventory Status & Controls</h3>
         <p style={{ margin: '0 0 25px 0', color: '#777', fontSize: '0.88rem' }}>Control stock levels, instantly add fresh workshop stock units, or manage archive settings.</p>
@@ -291,10 +300,9 @@ function SellerDashboard({ currentUser }) {
                       </td>
                       <td style={{ padding: '14px', fontSize: '0.92rem', fontWeight: 'bold', color: '#4C6444' }}>₹{product.price}</td>
                       
-                      {/* STOCK RENDERING LAYOUT */}
                       <td style={{ padding: '14px', fontSize: '0.88rem' }}>
                         {isOutOfStock ? (
-                          <span style={{ backgroundColor: '#FEE2E2', color: '#EF4444', padding: '4px 10px', borderRadius: '12px', fontWeight: 'bold' }}>串 Sold Out</span>
+                          <span style={{ backgroundColor: '#FFE2E2', color: '#EF4444', padding: '4px 10px', borderRadius: '12px', fontWeight: 'bold' }}>🔴 Sold Out</span>
                         ) : product.stock_quantity <= 3 ? (
                           <span style={{ backgroundColor: '#FEF3C7', color: '#D97706', padding: '4px 10px', borderRadius: '12px', fontWeight: 'bold' }}>⚠️ Low Stock ({product.stock_quantity})</span>
                         ) : (
@@ -302,19 +310,16 @@ function SellerDashboard({ currentUser }) {
                         )}
                       </td>
 
-                      {/* VISIBILITY ARRAYS */}
                       <td style={{ padding: '14px', fontSize: '0.88rem' }}>
                         {product.is_archived ? <span style={{ color: '#9CA3AF' }}>Hidden</span> : <span style={{ color: '#10B981', fontWeight: '600' }}>Live</span>}
                       </td>
 
-                      {/* INTERACTIVE COMPONENT CONTROLS ROW */}
                       <td style={{ padding: '14px', display: 'flex', gap: '8px', justifyContent: 'center' }}>
                         
-                        {/* 🔄 THE LIVE STOCK ADDER BUTTON LAYER */}
+                        {/* Fires our smooth modal popup trigger */}
                         <button 
-                          onClick={() => handleRestockInventory(product.id, product.stock_quantity)}
+                          onClick={() => handleOpenRestockModal(product)}
                           style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', background: '#EAF0EB', color: '#4C6444', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold' }}
-                          title="Click to add more items to stock"
                         >
                           ➕ Add Stock
                         </button>
@@ -343,6 +348,54 @@ function SellerDashboard({ currentUser }) {
           </div>
         )}
       </div>
+
+      {/* ========================================================= */}
+      {/* 🎯 INTEGRATED NATIVE IN-APP MODAL INSTEAD OF WINDOW.PROMPT */}
+      {/* ========================================================= */}
+      {isRestockModalOpen && activeRestockProduct && (
+        <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
+          <div style={{ backgroundColor: 'white', padding: '30px', borderRadius: '16px', width: '90%', maxWidth: '420px', boxShadow: '0 10px 30px rgba(0,0,0,0.15)' }}>
+            
+            <h3 style={{ margin: '0 0 8px 0', color: '#333', fontSize: '1.2rem' }}>Restock Inventory Workshop</h3>
+            <p style={{ margin: '0 0 20px 0', color: '#666', fontSize: '0.88rem', lineHeight: '1.4' }}>
+              How many new units of <strong style={{ color: '#4C6444' }}>{activeRestockProduct.name}</strong> would you like to add to your current stock level of ({activeRestockProduct.stock_quantity})?
+            </p>
+
+            <form onSubmit={handleRestockInventorySubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+              <div>
+                <label style={{ display: 'block', marginBottom: '6px', fontWeight: '600', fontSize: '0.85rem', color: '#444' }}>Additional Units to Add</label>
+                <input 
+                  type="number" 
+                  required 
+                  min="1"
+                  autoFocus
+                  value={restockAmountInput} 
+                  onChange={(e) => setRestockAmountInput(e.target.value)} 
+                  style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #ccc', fontSize: '1rem', outline: 'none' }} 
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', borderTop: '1px solid #eee', paddingTop: '15px' }}>
+                <button 
+                  type="button" 
+                  onClick={() => { setIsRestockModalOpen(false); setActiveRestockProduct(null); }}
+                  style={{ padding: '10px 16px', borderRadius: '6px', border: '1px solid #ccc', background: '#fff', cursor: 'pointer', fontSize: '0.9rem', fontWeight: '600', color: '#555' }}
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="submit"
+                  style={{ padding: '10px 20px', borderRadius: '6px', border: 'none', background: '#4C6444', color: 'white', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 'bold' }}
+                >
+                  Confirm Restock
+                </button>
+              </div>
+            </form>
+
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
