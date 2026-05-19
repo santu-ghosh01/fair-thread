@@ -15,7 +15,7 @@ function SellerDashboard({ currentUser }) {
   const [artisanProducts, setArtisanProducts] = useState([]);
   const [loadingMetrics, setLoadingMetrics] = useState(true);
 
-  // 🎯 IN-APP MODAL STATE CHANNELS
+  // 🎯 IN-APP MODAL STATE PIPELINES (Replaces window.prompt)
   const [isRestockModalOpen, setIsRestockModalOpen] = useState(false);
   const [activeRestockProduct, setActiveRestockProduct] = useState(null);
   const [restockAmountInput, setRestockAmountInput] = useState('1');
@@ -25,9 +25,25 @@ function SellerDashboard({ currentUser }) {
   const fetchArtisanInventoryMetrics = async () => {
     if (!currentUser?.id) return;
     try {
+      setLoadingMetrics(true);
+      
+      // Performs a deep relational join fetching your product entries along with their analytics rows
       const { data, error } = await supabase
         .from('products')
-        .select(`id, name, price, category, created_at, description, stock_quantity, is_archived, product_analytics ( view_count, purchase_count )`)
+        .select(`
+          id, 
+          name, 
+          price, 
+          category, 
+          created_at, 
+          description, 
+          stock_quantity, 
+          is_archived, 
+          product_analytics ( 
+            view_count, 
+            purchase_count 
+          )
+        `)
         .eq('seller_id', currentUser.id)
         .order('created_at', { ascending: false });
 
@@ -44,14 +60,14 @@ function SellerDashboard({ currentUser }) {
     fetchArtisanInventoryMetrics();
   }, [currentUser]);
 
-  // 🔄 Trigger state modal drawer instead of window.prompt
+  // Opens the clean theme overlay modal
   const handleOpenRestockModal = (product) => {
     setActiveRestockProduct(product);
     setRestockAmountInput('1');
     setIsRestockModalOpen(true);
   };
 
-  // ➕ Cloud handler transaction block matching your custom modal
+  // Submits the additional stock quantity directly up to PostgreSQL clusters
   const handleRestockInventorySubmit = async (e) => {
     e.preventDefault();
     if (!activeRestockProduct) return;
@@ -62,9 +78,10 @@ function SellerDashboard({ currentUser }) {
       return;
     }
 
-    const restockToastId = toast.loading("Updating stock values on PostgreSQL cloud matrix...");
+    const restockToastId = toast.loading("Updating stock values on cloud...");
     try {
-      const newStockTotal = (activeRestockProduct.stock_quantity || 0) + parsedAmount;
+      const currentStockBase = activeRestockProduct.stock_quantity ?? 0;
+      const newStockTotal = currentStockBase + parsedAmount;
 
       const { error } = await supabase
         .from('products')
@@ -73,7 +90,7 @@ function SellerDashboard({ currentUser }) {
 
       if (error) throw error;
 
-      toast.success(`🎉 Successfully restocked! Added ${parsedAmount} units to ${activeRestockProduct.name}.`, { id: restockToastId });
+      toast.success(`🎉 Added ${parsedAmount} units to ${activeRestockProduct.name}!`, { id: restockToastId });
       setIsRestockModalOpen(false);
       setActiveRestockProduct(null);
       fetchArtisanInventoryMetrics(); 
@@ -177,10 +194,30 @@ function SellerDashboard({ currentUser }) {
     }
   };
 
+  // 📈 DYNAMIC REVENUE & ENGAGEMENT METRICS AGGREGATORS
   const totalItemsCount = artisanProducts.length;
-  const totalSalesCount = artisanProducts.reduce((acc, p) => acc + (p.product_analytics?.[0]?.purchase_count || 0), 0);
-  const totalRevenueGenerated = artisanProducts.reduce((acc, p) => acc + ((p.product_analytics?.[0]?.purchase_count || 0) * p.price), 0);
-  const outOfStockCount = artisanProducts.filter(p => p.stock_quantity === 0).length;
+  const outOfStockCount = artisanProducts.filter(p => (p.stock_quantity ?? 0) <= 0).length;
+  
+  // Safely drill down through the structural array arrays returned by the select join queries
+  const totalViewsCombined = artisanProducts.reduce((acc, p) => {
+    const analytics = Array.isArray(p.product_analytics) ? p.product_analytics[0] : p.product_analytics;
+    return acc + (analytics?.view_count ?? 0);
+  }, 0);
+
+  const totalSalesCount = artisanProducts.reduce((acc, p) => {
+    const analytics = Array.isArray(p.product_analytics) ? p.product_analytics[0] : p.product_analytics;
+    return acc + (analytics?.purchase_count ?? 0);
+  }, 0);
+
+  const totalRevenueGenerated = artisanProducts.reduce((acc, p) => {
+    const analytics = Array.isArray(p.product_analytics) ? p.product_analytics[0] : p.product_analytics;
+    return acc + ((analytics?.purchase_count ?? 0) * (p.price || 0));
+  }, 0);
+
+  const maxViews = Math.max(...artisanProducts.map(p => {
+    const analytics = Array.isArray(p.product_analytics) ? p.product_analytics[0] : p.product_analytics;
+    return analytics?.view_count ?? 0;
+  }), 10);
 
   return (
     <div style={{ maxWidth: '1100px', margin: '40px auto', padding: '0 20px', display: 'flex', flexDirection: 'column', gap: '30px', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif' }}>
@@ -189,7 +226,7 @@ function SellerDashboard({ currentUser }) {
       <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '20px', alignItems: 'stretch' }}>
         <div style={{ background: 'linear-gradient(135deg, #4C6444 0%, #2E3D29 100%)', padding: '30px', borderRadius: '24px', color: 'white', boxShadow: '0 10px 25px rgba(76,100,68,0.15)', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
           <h2 style={{ margin: '0 0 8px 0', textTransform: 'capitalize', fontSize: '1.75rem' }}>Namaskar, {currentUser?.name || "Artisan"}! 👋</h2>
-          <p style={{ margin: 0, opacity: 0.9, fontSize: '0.95rem' }}>Manage your live stock levels, quickly add inventory, or toggle storefront visibility properties.</p>
+          <p style={{ margin: 0, opacity: 0.9, fontSize: '0.95rem' }}>Manage your live stock levels, check buyer clicks, or toggle storefront visibility properties.</p>
         </div>
 
         <div style={{ background: '#FFFDF9', border: '2px solid #E6D5BC', padding: '25px', borderRadius: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', boxShadow: '0 4px 15px rgba(0,0,0,0.02)' }}>
@@ -201,7 +238,7 @@ function SellerDashboard({ currentUser }) {
         </div>
       </div>
 
-      {/* METRIC TILES */}
+      {/* METRIC CARD SUMMARIES */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px' }}>
         <div style={{ background: 'white', padding: '20px', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', borderLeft: '5px solid #4C6444' }}>
           <span style={{ fontSize: '0.8rem', color: '#888', fontWeight: '600', textTransform: 'uppercase' }}>Active Catalog</span>
@@ -221,7 +258,7 @@ function SellerDashboard({ currentUser }) {
         </div>
       </div>
 
-      {/* UPLOAD FORM CARD */}
+      {/* UPLOAD NEW PRODUCT FORM CONTAINER */}
       <div style={{ background: 'white', padding: '35px', borderRadius: '24px', boxShadow: '0 5px 25px rgba(0,0,0,0.04)' }}>
         <h3 style={{ margin: '0 0 25px 0', color: '#5C4033', fontSize: '1.25rem', borderBottom: '1px solid #f5f5f5', paddingBottom: '10px' }}>List a New Authentic Creation</h3>
         <form onSubmit={handleProductUploadSubmit} style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: '30px', alignItems: 'start' }}>
@@ -270,7 +307,31 @@ function SellerDashboard({ currentUser }) {
         </form>
       </div>
 
-      {/* INVENTORY MANAGEMENT TABLE */}
+      {/* DURE-CSS METRICS VISUAL INSIGHT BARS */}
+      {artisanProducts.length > 0 && (
+        <div style={{ background: 'white', padding: '35px', borderRadius: '24px', boxShadow: '0 5px 25px rgba(0,0,0,0.04)' }}>
+          <h3 style={{ margin: '0 0 5px 0', color: '#5C4033', fontSize: '1.25rem' }}>Visual Impression Insights</h3>
+          <p style={{ margin: '0 0 25px 0', color: '#777', fontSize: '0.88rem' }}>Graphical lookup comparing customer traffic clicks across active catalog items.</p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginTop: '10px' }}>
+            {artisanProducts.slice(0, 4).map(product => {
+              const analytics = Array.isArray(product.product_analytics) ? product.product_analytics[0] : product.product_analytics;
+              const views = analytics?.view_count ?? 0;
+              const percentage = Math.max((views / maxViews) * 100, 8); 
+              return (
+                <div key={product.id} style={{ display: 'grid', gridTemplateColumns: '150px 1fr 40px', alignItems: 'center', gap: '15px' }}>
+                  <span style={{ fontSize: '0.88rem', fontWeight: '600', color: '#444', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{product.name}</span>
+                  <div style={{ width: '100%', backgroundColor: '#F0F2EE', height: '12px', borderRadius: '6px', overflow: 'hidden' }}>
+                    <div style={{ width: `${percentage}%`, backgroundColor: '#4C6444', height: '100%', borderRadius: '6px', transition: 'width 0.5s ease-in-out' }}></div>
+                  </div>
+                  <span style={{ fontSize: '0.85rem', fontWeight: 'bold', color: '#666', textAlign: 'right' }}>{views}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* CORE LIVE PERFORMANCE AND ANALYTICS TABLES GRID */}
       <div style={{ background: 'white', padding: '35px', borderRadius: '24px', boxShadow: '0 5px 25px rgba(0,0,0,0.04)' }}>
         <h3 style={{ margin: '0 0 5px 0', color: '#5C4033', fontSize: '1.25rem' }}>Inventory Status & Controls</h3>
         <p style={{ margin: '0 0 25px 0', color: '#777', fontSize: '0.88rem' }}>Control stock levels, instantly add fresh workshop stock units, or manage archive settings.</p>
@@ -286,12 +347,20 @@ function SellerDashboard({ currentUser }) {
                   <th style={{ padding: '14px', color: '#555', fontSize: '0.9rem' }}>Price</th>
                   <th style={{ padding: '14px', color: '#555', fontSize: '0.9rem' }}>Stock Levels</th>
                   <th style={{ padding: '14px', color: '#555', fontSize: '0.9rem' }}>Visibility</th>
-                  <th style={{ padding: '14px', color: '#555', fontSize: '0.9rem', textAlign: 'center' }}>Dashboard Control Actions</th>
+                  <th style={{ padding: '14px', color: '#4C6444', fontWeight: 'bold', backgroundColor: '#EDF4EC', textAlign: 'center' }}>👁 Clicks</th>
+                  <th style={{ padding: '14px', color: '#B25E2B', fontWeight: 'bold', backgroundColor: '#FFF5EE', textAlign: 'center' }}>🛍 Purchased</th>
+                  <th style={{ padding: '14px', color: '#555', fontSize: '0.9rem', textAlign: 'center' }}>Dashboard Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {artisanProducts.map((product) => {
-                  const isOutOfStock = product.stock_quantity <= 0;
+                  const isOutOfStock = (product.stock_quantity ?? 0) <= 0;
+                  
+                  // ⚡ ARRAY PROTECTION LOGIC: Safely pulls relational sub-objects loaded from your select lookups
+                  const analytics = Array.isArray(product.product_analytics) 
+                    ? product.product_analytics[0] 
+                    : product.product_analytics;
+
                   return (
                     <tr key={product.id} style={{ borderBottom: '1px solid #F0F0F0', opacity: product.is_archived ? 0.6 : 1 }}>
                       <td style={{ padding: '14px', fontSize: '0.92rem', fontWeight: '600' }}>
@@ -314,31 +383,20 @@ function SellerDashboard({ currentUser }) {
                         {product.is_archived ? <span style={{ color: '#9CA3AF' }}>Hidden</span> : <span style={{ color: '#10B981', fontWeight: '600' }}>Live</span>}
                       </td>
 
-                      <td style={{ padding: '14px', display: 'flex', gap: '8px', justifyContent: 'center' }}>
-                        
-                        {/* Fires our smooth modal popup trigger */}
-                        <button 
-                          onClick={() => handleOpenRestockModal(product)}
-                          style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', background: '#EAF0EB', color: '#4C6444', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold' }}
-                        >
-                          ➕ Add Stock
-                        </button>
+                      {/* Views Count Column linking back from live cloud parameters */}
+                      <td style={{ padding: '14px', fontWeight: 'bold', color: '#2E3D29', backgroundColor: '#F5FAF4', textAlign: 'center' }}>
+                        {analytics?.view_count ?? 0}
+                      </td>
 
-                        <button 
-                          onClick={() => handleToggleArchive(product.id, product.is_archived)}
-                          style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #ccc', background: '#fff', cursor: 'pointer', fontSize: '0.8rem', fontWeight: '600' }}
-                        >
-                          {product.is_archived ? "📁 Show" : "👁️ Hide"}
-                        </button>
-                        
-                        {!isOutOfStock && (
-                          <button 
-                            onClick={() => handleMarkSoldOut(product.id)}
-                            style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', background: '#FEE2E2', color: '#EF4444', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold' }}
-                          >
-                            Sold Out
-                          </button>
-                        )}
+                      {/* Purchase Metrics Column linking back from your checked out carts */}
+                      <td style={{ padding: '14px', fontWeight: 'bold', color: '#A04E1B', backgroundColor: '#FFFAF7', textAlign: 'center' }}>
+                        {analytics?.purchase_count ?? 0}
+                      </td>
+
+                      <td style={{ padding: '14px', display: 'flex', gap: '6px', justifyContent: 'center' }}>
+                        <button onClick={() => handleOpenRestockModal(product)} style={{ padding: '6px 10px', borderRadius: '6px', border: 'none', background: '#EAF0EB', color: '#4C6444', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold' }}>➕ Restock</button>
+                        <button onClick={() => handleToggleArchive(product.id, product.is_archived)} style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #ccc', background: '#fff', cursor: 'pointer', fontSize: '0.8rem', fontWeight: '600' }}>{product.is_archived ? "📁 Show" : "👁️ Hide"}</button>
+                        {!isOutOfStock && <button onClick={() => handleMarkSoldOut(product.id)} style={{ padding: '6px 10px', borderRadius: '6px', border: 'none', background: '#FEE2E2', color: '#EF4444', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold' }}>Sold Out</button>}
                       </td>
                     </tr>
                   );
@@ -350,7 +408,7 @@ function SellerDashboard({ currentUser }) {
       </div>
 
       {/* ========================================================= */}
-      {/* 🎯 INTEGRATED NATIVE IN-APP MODAL INSTEAD OF WINDOW.PROMPT */}
+      {/* 🎯 SEAMLESS THEMED INTERACTIVE CUSTOM IN-APP RESTOCK MODAL */}
       {/* ========================================================= */}
       {isRestockModalOpen && activeRestockProduct && (
         <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
@@ -358,7 +416,7 @@ function SellerDashboard({ currentUser }) {
             
             <h3 style={{ margin: '0 0 8px 0', color: '#333', fontSize: '1.2rem' }}>Restock Inventory Workshop</h3>
             <p style={{ margin: '0 0 20px 0', color: '#666', fontSize: '0.88rem', lineHeight: '1.4' }}>
-              How many new units of <strong style={{ color: '#4C6444' }}>{activeRestockProduct.name}</strong> would you like to add to your current stock level of ({activeRestockProduct.stock_quantity})?
+              How many new units of <strong style={{ color: '#4C6444' }}>{activeRestockProduct.name}</strong> would you like to add to your current stock level of ({activeRestockProduct.stock_quantity ?? 0})?
             </p>
 
             <form onSubmit={handleRestockInventorySubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -376,19 +434,8 @@ function SellerDashboard({ currentUser }) {
               </div>
 
               <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', borderTop: '1px solid #eee', paddingTop: '15px' }}>
-                <button 
-                  type="button" 
-                  onClick={() => { setIsRestockModalOpen(false); setActiveRestockProduct(null); }}
-                  style={{ padding: '10px 16px', borderRadius: '6px', border: '1px solid #ccc', background: '#fff', cursor: 'pointer', fontSize: '0.9rem', fontWeight: '600', color: '#555' }}
-                >
-                  Cancel
-                </button>
-                <button 
-                  type="submit"
-                  style={{ padding: '10px 20px', borderRadius: '6px', border: 'none', background: '#4C6444', color: 'white', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 'bold' }}
-                >
-                  Confirm Restock
-                </button>
+                <button type="button" onClick={() => { setIsRestockModalOpen(false); setActiveRestockProduct(null); }} style={{ padding: '10px 16px', borderRadius: '6px', border: '1px solid #ccc', background: '#fff', cursor: 'pointer', fontSize: '0.9rem', fontWeight: '600', color: '#555' }}>Cancel</button>
+                <button type="submit" style={{ padding: '10px 20px', borderRadius: '6px', border: 'none', background: '#4C6444', color: 'white', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 'bold' }}>Confirm Restock</button>
               </div>
             </form>
 
