@@ -54,103 +54,117 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
 
   if (loading) {
     return (
-      <div style={{ textAlign: 'center', marginTop: '180px', color: '#06B6D4', fontWeight: 'bold', fontFamily: 'monospace', letterSpacing: '2px', fontSize: '1.1rem' }}>
+      <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: '#0B0F19', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#06B6D4', fontWeight: 'bold', fontFamily: 'monospace', letterSpacing: '2px', fontSize: '1.1rem', zIndex: 9999 }}>
         🚀 INITIALIZING CYBER CRAFT NODE PIPELINES...
       </div>
     );
   }
 
-  // 🎯 ENSURE THIS WRAPPING ELEMENT AT THE TOP OF HOME.JSX IS ENFORCED LIKE THIS:
-return (
-  <div style={{ 
-    backgroundColor: '#0B0F19', // 🌌 Keeps the entire screen locked into deep matte black
-    minHeight: '100vh',         // Spans the full height of the background view viewport
-    padding: '40px', 
-    maxWidth: '1240px', 
-    margin: '0 auto', 
-    position: 'relative', 
-    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', 
-    color: '#F8FAFC' 
-  }}>
-    
-    {/* All search filters, product grid codes, and popups sit inside here cleanly... */}
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          {categories.map(cat => (
-            <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              style={{
-                padding: '11px 22px', borderRadius: '10px', border: '1px solid', cursor: 'pointer', fontWeight: '700', fontSize: '0.85rem', letterSpacing: '0.5px', transition: 'all 0.2s', textTransform: 'uppercase',
-                backgroundColor: selectedCategory === cat ? '#A855F7' : '#161F30',
-                color: selectedCategory === cat ? '#FFFFFF' : '#94A3B8',
-                borderColor: selectedCategory === cat ? '#C084FC' : '#22314D',
-                boxShadow: selectedCategory === cat ? '0 0 15px rgba(168,85,247,0.4)' : 'none'
-              }}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* CORE HIGH-CONTRAST PRODUCT CATALOG GRID */}
-      {filteredProducts.length === 0 ? (
-        <div style={{ textAlign: 'center', color: '#64748B', marginTop: '60px' }}>
-          <h3>No matching artifacts detected.</h3>
-        </div>
-      ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: '35px' }}>
-          {filteredProducts.map(product => {
-            const isSoldOut = product.stock_quantity <= 0;
-            return (
-              <div 
-                key={product.id} 
-                style={{ background: '#161F30', borderRadius: '16px', overflow: 'hidden', boxShadow: '0 10px 30px rgba(0,0,0,0.25)', display: 'flex', flexDirection: 'column', border: '1px solid #22314D', transition: 'all 0.25s' }}
-                onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-6px)'; e.currentTarget.style.borderColor = '#06B6D4'; e.currentTarget.style.boxShadow = '0 0 20px rgba(6,182,212,0.15)'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.borderColor = '#22314D'; e.currentTarget.style.boxShadow = '0 10px 30px rgba(0,0,0,0.25)'; }}
+  return (
+    /* 🌌 MASTER CANCEL BLOCK FILL: Enforces an airtight, un-bypasable dark frame across the full viewport window layout */
+    <div style={{ 
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      width: '100%',
+      minHeight: '100vh',
+      backgroundColor: '#0B0F19', 
+      color: '#F8FAFC',
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      boxSizing: 'border-box'
+    }}>
+      
+      {/* Centered responsive inner workspace card block boundary container */}
+      <div style={{ padding: '40px', maxWidth: '1240px', margin: '0 auto' }}>
+        
+        {/* 🎛️ HIGH-GLOW CONTROLS CONTROLLERS STRIP CONTAINER */}
+        <div style={{ display: 'flex', gap: '15px', marginBottom: '45px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <input 
+            type="text" 
+            placeholder="Search items, crafts, or local workshops (e.g. Nadia, Bankura)..." 
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            style={{ flex: 1, minWidth: '320px', padding: '15px 24px', borderRadius: '12px', border: '1px solid #22314D', outline: 'none', fontSize: '0.95rem', background: '#111827', color: '#F8FAFC', boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.3)', transition: 'all 0.25s' }}
+            onFocus={(e) => e.target.style.borderColor = '#06B6D4'}
+            onBlur={(e) => e.target.style.borderColor = '#22314D'}
+          />
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {categories.map(cat => (
+              <button
+                key={cat}
+                onClick={() => setSelectedCategory(cat)}
+                style={{
+                  padding: '11px 22px', borderRadius: '10px', border: '1px solid', cursor: 'pointer', fontWeight: '700', fontSize: '0.85rem', letterSpacing: '0.5px', transition: 'all 0.2s', textTransform: 'uppercase',
+                  backgroundColor: selectedCategory === cat ? '#A855F7' : '#161F30',
+                  color: selectedCategory === cat ? '#FFFFFF' : '#94A3B8',
+                  borderColor: selectedCategory === cat ? '#C084FC' : '#22314D',
+                  boxShadow: selectedCategory === cat ? '0 0 15px rgba(168,85,247,0.4)' : 'none'
+                }}
               >
-                <div style={{ position: 'relative' }}>
-                  <div style={{ position: 'absolute', top: '12px', left: '12px', backgroundColor: '#06B6D4', padding: '4px 12px', borderRadius: '6px', fontSize: '0.7rem', fontWeight: '800', color: '#0B0F19', letterSpacing: '1px' }}>
-                    📍 {product.district.toUpperCase()}
-                  </div>
-                  
-                  {isSoldOut && (
-                    <div style={{ position: 'absolute', top: '12px', right: '12px', backgroundColor: '#EF4444', color: '#FFFFFF', padding: '4px 12px', borderRadius: '6px', fontSize: '0.7rem', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                      SOLD OUT
-                    </div>
-                  )}
-                  
-                  <div style={{ width: '100%', height: '250px', backgroundColor: '#0F172A', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', cursor: 'pointer' }} onClick={() => handleInspectProductDetails(product)}>
-                    {product.image_url ? (
-                      <img src={product.image_url} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '16px' }} />
-                    ) : (
-                      <span style={{ fontSize: '4rem' }}>🏺</span>
-                    )}
-                  </div>
-                </div>
+                {cat}
+              </button>
+            ))}
+          </div>
+        </div>
 
-                <div style={{ padding: '22px', display: 'flex', flexDirection: 'column', flex: 1, borderTop: '1px solid #22314D' }}>
-                  <span style={{ fontSize: '0.7rem', color: '#A855F7', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px' }}>{product.category}</span>
-                  <h3 style={{ margin: '6px 0 20px 0', color: '#F8FAFC', fontSize: '1.05rem', cursor: 'pointer', fontWeight: '600', lineHeight: '1.4' }} onClick={() => handleInspectProductDetails(product)}>{product.name}</h3>
-                  
-                  <div style={{ display: 'flex', justifySizing: 'border-box', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' }}>
-                    <span style={{ fontSize: '1.4rem', fontWeight: '800', color: '#06B6D4', fontFamily: 'monospace' }}>₹{product.price}</span>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                      <button onClick={() => handleInspectProductDetails(product)} style={{ padding: '8px 14px', backgroundColor: '#22314D', border: 'none', borderRadius: '8px', fontSize: '0.8rem', fontWeight: '700', cursor: 'pointer', color: '#94A3B8' }}>INFO</button>
-                      
-                      {currentUser?.role !== 'seller' && (
-                        <button 
-                          onClick={() => !isSoldOut && onAddToCart(product)} 
-                          disabled={isSoldOut} 
-                          style={{ 
-                            padding: '8px 16px', border: 'none', borderRadius: '8px', fontSize: '0.8rem', fontWeight: '800', transition: 'all 0.2s',
-                            backgroundColor: isSoldOut ? '#1F2937' : '#A855F7', 
-                            color: isSoldOut ? '#4B5563' : '#FFFFFF', 
-                            cursor: isSoldOut ? 'not-allowed' : 'pointer',
-                            boxShadow: isSoldOut ? 'none' : '0 0 12px rgba(168,85,247,0.3)'
-                          }}
-                        >
-                          {isSoldOut ? 'LOCKED' : 'BASKET +'}
+        {/* CORE HIGH-CONTRAST PRODUCT CATALOG GRID ARRAY CONTAINER */}
+        {filteredProducts.length === 0 ? (
+          <div style={{ textAlign: 'center', color: '#64748B', marginTop: '60px' }}>
+            <h3>No matching artifacts detected in this loop.</h3>
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: '35px' }}>
+            {filteredProducts.map(product => {
+              const isSoldOut = product.stock_quantity <= 0;
+              return (
+                <div 
+                  key={product.id} 
+                  style={{ background: '#161F30', borderRadius: '16px', overflow: 'hidden', boxShadow: '0 10px 30px rgba(0,0,0,0.25)', display: 'flex', flexDirection: 'column', border: '1px solid #22314D', transition: 'all 0.25s' }}
+                  onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-6px)'; e.currentTarget.style.borderColor = '#06B6D4'; e.currentTarget.style.boxShadow = '0 0 20px rgba(6,182,212,0.15)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.borderColor = '#22314D'; e.currentTarget.style.boxShadow = '0 10px 30px rgba(0,0,0,0.25)'; }}
+                >
+                  <div style={{ position: 'relative' }}>
+                    <div style={{ position: 'absolute', top: '12px', left: '12px', backgroundColor: '#06B6D4', padding: '4px 12px', borderRadius: '6px', fontSize: '0.7rem', fontWeight: '800', color: '#0B0F19', letterSpacing: '1px' }}>
+                      📍 {product.district.toUpperCase()}
+                    </div>
+                    
+                    {isSoldOut && (
+                      <div style={{ position: 'absolute', top: '12px', right: '12px', backgroundColor: '#EF4444', color: '#FFFFFF', padding: '4px 12px', borderRadius: '6px', fontSize: '0.7rem', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                        SOLD OUT
+                      </div>
+                    )}
+                    
+                    <div style={{ width: '100%', height: '250px', backgroundColor: '#0F172A', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', cursor: 'pointer' }} onClick={() => handleInspectProductDetails(product)}>
+                      {product.image_url ? (
+                        <img src={product.image_url} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '16px' }} />
+                      ) : (
+                        <span style={{ fontSize: '4rem' }}>🏺</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div style={{ padding: '22px', display: 'flex', flexDirection: 'column', flex: 1, borderTop: '1px solid #22314D' }}>
+                    <span style={{ fontSize: '0.7rem', color: '#A855F7', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px' }}>{product.category}</span>
+                    <h3 style={{ margin: '6px 0 20px 0', color: '#F8FAFC', fontSize: '1.05rem', cursor: 'pointer', fontWeight: '600', lineHeight: '1.4' }} onClick={() => handleInspectProductDetails(product)}>{product.name}</h3>
+                    
+                    <div style={{ display: 'flex', justifySizing: 'border-box', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' }}>
+                      <span style={{ fontSize: '1.4rem', fontWeight: '800', color: '#06B6D4', fontFamily: 'monospace' }}>₹{product.price}</span>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button onClick={() => handleInspectProductDetails(product)} style={{ padding: '8px 14px', backgroundColor: '#22314D', border: 'none', borderRadius: '8px', fontSize: '0.8rem', fontWeight: '700', cursor: 'pointer', color: '#94A3B8' }}>INFO</button>
+                        
+                        {currentUser?.role !== 'seller' && (
+                          <button 
+                            onClick={() => !isSoldOut && onAddToCart(product)} 
+                            disabled={isSoldOut} 
+                            style={{ 
+                              padding: '8px 16px', border: 'none', borderRadius: '8px', fontSize: '0.8rem', fontWeight: '800', transition: 'all 0.2s',
+                              backgroundColor: isSoldOut ? '#1F2937' : '#A855F7', 
+                              color: isSoldOut ? '#4B5563' : '#FFFFFF', 
+                              cursor: isSoldOut ? 'not-allowed' : 'pointer',
+                              boxShadow: isSoldOut ? 'none' : '0 0 12px rgba(168,85,247,0.3)'
+                            }}
+                          >
+                            {isSoldOut ? 'LOCKED' : 'BASKET +'}
                         </button>
                       )}
                     </div>
@@ -162,7 +176,7 @@ return (
         </div>
       )}
 
-      {/* OVERLAY DETAILS MODAL WITH SCROLLBAR REMOVED & TEXT WRAP FIX */}
+      {/* OVERLAY DETAILS COMPONENT MODAL DRAWER CONFIG */}
       {selectedProduct && (() => {
         const productStock = selectedProduct.stock_quantity ?? 1;
         const isProductSoldOut = productStock <= 0;
@@ -171,7 +185,7 @@ return (
           <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(5, 8, 16, 0.7)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 5000, padding: '20px', boxSizing: 'border-box' }}>
             <div style={{ background: '#161F30', width: '100%', maxWidth: '880px', borderRadius: '24px', overflow: 'hidden', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)', display: 'grid', gridTemplateColumns: '1fr 1.1fr', position: 'relative', border: '1px solid #22314D' }}>
               
-              {/* Floating Independent Close Button */}
+              {/* Top Fixed Floating Cross Cancel Close Button element */}
               <button onClick={() => setSelectedProduct(null)} style={{ position: 'absolute', top: '20px', right: '20px', background: '#22314D', border: 'none', borderRadius: '50%', width: '36px', height: '36px', fontSize: '0.9rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94A3B8', fontWeight: 'bold', zIndex: 100 }}>✕</button>
               
               <div style={{ backgroundColor: '#0F172A', height: '500px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRight: '1px solid #22314D', padding: '24px', boxSizing: 'border-box' }}>
@@ -205,11 +219,9 @@ return (
                     )}
                   </div>
 
-                  {/* 📜 FIXED WRAPPING DESCRIPTION BOX (No ugly grey capsule or spinner scrollbars) */}
+                  {/* 📜 COHESIVE WRAPPING DESCRIPTION AREA PANEL LAYOUT */}
                   <div style={{ borderTop: '1px solid #22314D', paddingTop: '18px', marginTop: '6px' }}>
                     <h4 style={{ margin: '0 0 10px 0', color: '#94A3B8', fontSize: '0.75rem', fontWeight: '800', letterSpacing: '1px' }}>MANIFEST ARCHITECTURE LOGS:</h4>
-                    
-                    {/* Rendered natively with style definitions to hide system scrollbars entirely */}
                     <div style={{ maxHeight: '140px', overflowY: 'auto', msOverflowStyle: 'none', scrollbarWidth: 'none' }}>
                       <p style={{ color: '#CBD5E1', fontSize: '0.92rem', margin: 0, lineHeight: '1.6', wordBreak: 'break-word', whiteSpace: 'normal', fontFamily: 'inherit' }}>
                         {selectedProduct.description || "No specific narrative parameters logged for this artisan piece."}
@@ -253,7 +265,7 @@ return (
         );
       })()}
 
-      {/* CYBER BASKET SIDEBAR */}
+      {/* CYBER BASKET SIDE DRAWER OVERLAY WRAPPER */}
       {isCartOpen && (
         <div style={{ position: 'fixed', top: 0, right: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(5,8,16,0.5)', zIndex: 6000, display: 'flex', justifyContent: 'flex-end', backdropFilter: 'blur(4px)' }} onClick={onCloseCart}>
           <div style={{ width: '100%', maxWidth: '420px', height: '100vh', background: '#111827', padding: '35px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', borderLeft: '1px solid #22314D', boxShadow: '-10px 0 40px rgba(0,0,0,0.5)' }} onClick={(e) => e.stopPropagation()}>
@@ -296,7 +308,7 @@ return (
                       navigate('/checkout');
                     }
                   }}
-                  style={{ width: '100%', padding: '16px', backgroundColor: '#A855F7', color: 'white', border: 'none', borderRadius: '10px', fontWeight: '800', cursor: 'pointer', fontSize: '0.9rem', letterSpacing: '1px', textTransform: 'uppercase', boxShadow: '0 0 20px rgba(168,85,247,0.4)' }}
+                  style={{ width: '100%', padding: '16px', backgroundColor: '#A855F7', color: 'white', border: 'none', borderRadius: '10px', fontWeight: '800', cursor: 'pointer', fontSize: '0.9rem', letterSpacing: '1px', textTransform: 'uppercase', boxShadow: '0 0 20px rgba(168,85,247,0.4)', transition: 'all 0.2s' }}
                 >
                   Initialize Secure Routing
                 </button>
@@ -306,7 +318,8 @@ return (
         </div>
       )}
     </div>
-  );
+  </div>
+);
 }
 
 export default Home;
