@@ -18,15 +18,21 @@ function Navbar({ currentUser, setCurrentUser, cartCount, onOpenCart }) {
       justifyContent: 'space-between',
       alignItems: 'center',
       padding: '18px 40px',
-      background: '#0B0F19', // 🌌 Matched perfectly to deep space void canvas
-      borderBottom: '1px solid #1F2937', // Sleek cyber dividing line separator
-      position: 'sticky',
+      background: '#0B0F19', 
+      borderBottom: '1px solid #1F2937', 
+      
+      /* ⚡ FIXED POSITIONING UPDATE: Solves the absolute overlay layering bug completely */
+      position: 'fixed',
       top: 0,
-      zIndex: 1000,
+      left: 0,
+      width: '100%',
+      boxSizing: 'border-box',
+      zIndex: 10000, // Forces the header to float safely on top of all absolute layout grids
+      
       fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
     }}>
       
-      {/* 🚀 HIGH-POLISHED PREMIUM TYPOGRAPHY BRAND LOGO */}
+      {/* 🚀 LOGO TYPOGRAPHY */}
       <Link to="/" style={{ textDecoration: 'none' }}>
         <h2 style={{ 
           margin: 0, 
@@ -44,7 +50,7 @@ function Navbar({ currentUser, setCurrentUser, cartCount, onOpenCart }) {
         </h2>
       </Link>
 
-      {/* RIGHT LINKS CONTROLS STACK */}
+      {/* NAVIGATION CONTROLS LINKS */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '28px' }}>
         <Link to="/" style={{ textDecoration: 'none', color: '#94A3B8', fontWeight: '700', fontSize: '0.88rem', letterSpacing: '0.8px', textTransform: 'uppercase', transition: 'all 0.2s' }}
           onMouseEnter={(e) => e.target.style.color = '#F8FAFC'}
@@ -97,7 +103,6 @@ function Navbar({ currentUser, setCurrentUser, cartCount, onOpenCart }) {
 
         {currentUser ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-            
             {currentUser.role !== 'seller' && (
               <Link to="/my-orders" style={{ textDecoration: 'none', color: '#94A3B8', fontWeight: '700', fontSize: '0.85rem', letterSpacing: '0.5px', textTransform: 'uppercase' }}
                 onMouseEnter={(e) => e.target.style.color = '#06B6D4'}
