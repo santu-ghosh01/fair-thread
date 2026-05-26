@@ -21,10 +21,32 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
   const startX = useRef(0);
   const scrollLeft = useRef(0);
 
-  // 🌍 Complete Sourcing Districts Array Matrix
+  // 🌍 Complete, Geographically Accurate Mapping Matrix of All 23 West Bengal Districts
   const wbDistricts = [
-    "All Districts", "Bankura", "Birbhum", "Bardhaman", "Hooghly", 
-    "Howrah", "Kolkata", "Murshidabad", "Nadia", "Purulia", "South 24 Parganas"
+    "All Districts",
+    "Alipurduar",
+    "Bankura",
+    "Paschim Bardhaman",
+    "Purba Bardhaman",
+    "Birbhum",
+    "Cooch Behar",
+    "Darjeeling",
+    "Uttar Dinajpur",
+    "Dakshin Dinajpur",
+    "Hooghly",
+    "Howrah",
+    "Jalpaiguri",
+    "Jhargram",
+    "Kolkata",
+    "Kalimpong",
+    "Malda",
+    "Murshidabad",
+    "Nadia",
+    "North 24 Parganas",
+    "South 24 Parganas",
+    "Paschim Medinipur",
+    "Purba Medinipur",
+    "Purulia"
   ];
 
   useEffect(() => {
