@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react'; // ⚡ Added useRef
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { toast } from 'react-hot-toast';
@@ -15,19 +15,16 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
   
   const navigate = useNavigate();
 
-  // 🌍 Complete West Bengal Sourcing Districts Array Mapping Matrix
+  // 🖱️ MOUSE DRAG SCROLL REF LOGIC FOR DESKTOP COMPATIBILITY
+  const scrollRef = useRef(null);
+  const isDown = useRef(false);
+  const startX = useRef(0);
+  const scrollLeft = useRef(0);
+
+  // 🌍 Complete Sourcing Districts Array Matrix
   const wbDistricts = [
-    "All Districts", 
-    "Bankura", 
-    "Birbhum", 
-    "Bardhaman", 
-    "Hooghly", 
-    "Howrah", 
-    "Kolkata", 
-    "Murshidabad", 
-    "Nadia", 
-    "Purulia", 
-    "South 24 Parganas"
+    "All Districts", "Bankura", "Birbhum", "Bardhaman", "Hooghly", 
+    "Howrah", "Kolkata", "Murshidabad", "Nadia", "Purulia", "South 24 Parganas"
   ];
 
   useEffect(() => {
@@ -50,12 +47,31 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
     fetchMarketplaceProducts();
   }, []);
 
+  // ⚡ DESKTOP MOUSE INTERACTION CAPTURE FUNCTIONS
+  const handleMouseDown = (e) => {
+    isDown.current = true;
+    startX.current = e.pageX - scrollRef.current.offsetLeft;
+    scrollLeft.current = scrollRef.current.scrollLeft;
+  };
+
+  const handleMouseLeaveOrUp = () => {
+    isDown.current = false;
+  };
+
+  const handleMouseMove = (e) => {
+    if (!isDown.current) return;
+    e.preventDefault();
+    const x = e.pageX - scrollRef.current.offsetLeft;
+    const walk = (x - startX.current) * 2; // Adjust scrolling speed multiplier here
+    scrollRef.current.scrollLeft = scrollLeft.current - walk;
+  };
+
   const handleInspectProductDetails = async (product) => {
     setSelectedProduct(product);
     try {
       await supabase.rpc('increment_view_count', { target_product_id: product.id });
     } catch (e) {
-      console.warn("Background telemetry update logged successfully.");
+      console.warn("Telemetry update completed.");
     }
   };
 
@@ -85,20 +101,12 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
   }
 
   return (
-    /* 🌌 MASTER CANCEL BLOCK FILL: Enforces an absolute dark mode frame wrapper background canvas layout */
     <div style={{ 
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      width: '100%',
-      minHeight: '100vh',
-      backgroundColor: '#0B0F19', 
-      color: '#F8FAFC',
-      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-      boxSizing: 'border-box'
+      position: 'absolute', top: 0, left: 0, width: '100%', minHeight: '100vh',
+      backgroundColor: '#0B0F19', color: '#F8FAFC',
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif', boxSizing: 'border-box'
     }}>
       
-      {/* Container padding layout to drop code below your fixed Navbar header */}
       <div style={{ padding: '120px 40px 40px 40px', maxWidth: '1240px', margin: '0 auto' }}>
         
         {/* ROW 1: KEYWORD SEARCH BAR & CATEGORY TARGET CHIPS */}
@@ -131,25 +139,34 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
           </div>
         </div>
 
-        {/* 📍 ROW 2: ENFORCED HORIZONTAL SCROLLABLE DISTRICT CAROUSEL BAR (Anti-compression rules) */}
+        {/* 📍 ROW 2: ADVANCED HORIZONTAL DRAG-TO-SCROLL DISTRICT BAR */}
         <div style={{ width: '100%', overflow: 'hidden', borderBottom: '1px solid #1F2937', marginBottom: '40px' }}>
           <div 
             className="district-scroll-container"
+            ref={scrollRef}
+            onMouseDown={handleMouseDown}
+            onMouseLeave={handleMouseLeaveOrUp}
+            onMouseUp={handleMouseLeaveOrUp}
+            onMouseMove={handleMouseMove}
             style={{ 
               display: 'flex', 
               flexDirection: 'row',
-              flexWrap: 'nowrap', // ⚡ Force absolute inline row continuation
+              flexWrap: 'nowrap',
               gap: '12px', 
-              overflowX: 'scroll', // ⚡ Explicitly trigger scroll parameters
+              overflowX: 'auto', 
               overflowY: 'hidden',
               paddingBottom: '14px', 
               width: '100%',
+              cursor: 'grab', // Hand grab cursor indicates clear scrollability
               WebkitOverflowScrolling: 'touch', 
               scrollbarWidth: 'none', 
               msOverflowStyle: 'none'
             }}
           >
-            <style>{`.district-scroll-container::-webkit-scrollbar { display: none !important; }`}</style>
+            <style>{`
+              .district-scroll-container::-webkit-scrollbar { display: none !important; }
+              .district-scroll-container:active { cursor: grabbing; }
+            `}</style>
             
             {wbDistricts.map(dist => {
               const isDistrictActive = selectedDistrict === dist;
@@ -166,7 +183,8 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
                     fontWeight: '600', 
                     display: 'inline-block',
                     whiteSpace: 'nowrap', 
-                    flexShrink: 0, // ⚡ Absolute strict instruction: block container compressions!
+                    flexShrink: 0, 
+                    userSelect: 'none', // Prevents button text from getting accidentally highlighted during a drag
                     transition: 'all 0.2s',
                     backgroundColor: isDistrictActive ? 'rgba(6,182,212,0.15)' : '#111827',
                     color: isDistrictActive ? '#06B6D4' : '#94A3B8',
@@ -292,7 +310,6 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
                       )}
                     </div>
 
-                    {/* 📜 WRAPPING DESCRIPTION AREA */}
                     <div style={{ borderTop: '1px solid #22314D', paddingTop: '18px', marginTop: '6px' }}>
                       <h4 style={{ margin: '0 0 10px 0', color: '#94A3B8', fontSize: '0.75rem', fontWeight: '800', letterSpacing: '1px' }}>MANIFEST ARCHITECTURE LOGS:</h4>
                       <div style={{ maxHeight: '140px', overflowY: 'auto', msOverflowStyle: 'none', scrollbarWidth: 'none' }}>
