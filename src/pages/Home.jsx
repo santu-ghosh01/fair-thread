@@ -8,14 +8,14 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   
-  // 📍 DISTRICT FILTER STATES
+  // 📍 DISTRICT QUICK FILTER STATES
   const [selectedDistrict, setSelectedDistrict] = useState('All Districts');
   const [loading, setLoading] = useState(true);
   const [selectedProduct, setSelectedProduct] = useState(null);
   
   const navigate = useNavigate();
 
-  // 🌍 Complete West Bengal Sourcing Districts Array Mapping Matrix
+  // 🌍 Complete West Bengal Sourcing Districts Array Matrix
   const wbDistricts = [
     "All Districts", 
     "Bankura", 
@@ -42,7 +42,6 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
         setProducts(data || []);
       } catch (error) {
         console.error("Failed to load catalog maps:", error);
-        toast.error("Unable to load latest artisan marketplace items.");
       } finally {
         setLoading(false);
       }
@@ -60,7 +59,7 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
     }
   };
 
-  // 🎛️ FULL UNIFIED FILTER MATRIX PIPELINE (Search text + Category selection + District pills)
+  // 🎛️ FULL UNIFIED FILTER MATRIX PIPELINE
   const filteredProducts = products.filter(product => {
     const matchesSearch = (product?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
                            product?.category?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -86,7 +85,7 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
   }
 
   return (
-    /* 🌌 ABSOLUTE CYBERPUNK DARK ROOM FULL CANVAS */
+    /* 🌌 MASTER CANCEL BLOCK FILL: Enforces dark frame across full window layout */
     <div style={{ 
       position: 'absolute',
       top: 0,
@@ -99,7 +98,7 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
       boxSizing: 'border-box'
     }}>
       
-      {/* Container spacing layout to drop code below fixed Navbar */}
+      {/* Container padding layout to drop code below your fixed Navbar header */}
       <div style={{ padding: '120px 40px 40px 40px', maxWidth: '1240px', margin: '0 auto' }}>
         
         {/* ROW 1: KEYWORD SEARCH BAR & CATEGORY TARGET CHIPS */}
@@ -132,7 +131,7 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
           </div>
         </div>
 
-        {/* 📍 ROW 2: HORIZONTAL SCROLLABLE DISTRICT QUICK-FILTER CAPSULE MATRIX */}
+        {/* 📍 ROW 2: HORIZONTAL SCROLLABLE DISTRICT QUICK-FILTER CAPSULE CAROUSEL */}
         <div 
           className="district-scroll-container"
           style={{ 
@@ -146,7 +145,6 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
             msOverflowStyle: 'none'
           }}
         >
-          {/* Internal scoped CSS string evaluation to drop Webkit engine custom indicators */}
           <style>{`.district-scroll-container::-webkit-scrollbar { display: none !important; }`}</style>
           
           {wbDistricts.map(dist => {
@@ -176,7 +174,7 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
           })}
         </div>
 
-        {/* PRIMARY PRODUCT TILES CATALOG MATRIX DISPLAY */}
+        {/* PRIMARY PRODUCT TILES CATALOG GRID */}
         {filteredProducts.length === 0 ? (
           <div style={{ textAlign: 'center', color: '#64748B', marginTop: '60px' }}>
             <h3 style={{ fontWeight: '500' }}>No regional matching artifacts logged in this cluster query node.</h3>
@@ -245,7 +243,7 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
           </div>
         )}
 
-        {/* HIGH-GLOW TRACEABLE DETAILS POPUP OVERLAY */}
+        {/* DETAILS OVERLAY MODAL */}
         {selectedProduct && (() => {
           const productStock = selectedProduct.stock_quantity ?? 1;
           const isProductSoldOut = productStock <= 0;
@@ -287,7 +285,7 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
                       )}
                     </div>
 
-                    {/* 📜 COHESIVE WRAPPING DESCRIPTION CONSOLE BOX */}
+                    {/* 📜 WRAPPING DESCRIPTION AREA */}
                     <div style={{ borderTop: '1px solid #22314D', paddingTop: '18px', marginTop: '6px' }}>
                       <h4 style={{ margin: '0 0 10px 0', color: '#94A3B8', fontSize: '0.75rem', fontWeight: '800', letterSpacing: '1px' }}>MANIFEST ARCHITECTURE LOGS:</h4>
                       <div style={{ maxHeight: '140px', overflowY: 'auto', msOverflowStyle: 'none', scrollbarWidth: 'none' }}>
@@ -333,7 +331,7 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
           );
         })()}
 
-        {/* CONSOLE SLIDEOUT SIDE BASKET DRAWER OVERLAY */}
+        {/* FLOATING CONSOLE SIDEBAR BASKET */}
         {isCartOpen && (
           <div style={{ position: 'fixed', top: 0, right: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(5,8,16,0.5)', zIndex: 6000, display: 'flex', justifyContent: 'flex-end', backdropFilter: 'blur(4px)' }} onClick={onCloseCart}>
             <div style={{ width: '100%', maxWidth: '420px', height: '100vh', background: '#111827', padding: '35px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', borderLeft: '1px solid #22314D', boxShadow: '-10px 0 40px rgba(0,0,0,0.5)' }} onClick={(e) => e.stopPropagation()}>
@@ -343,15 +341,16 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
               </div>
               <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px', paddingRight: '4px' }}>
                 {cartItems.length === 0 ? (
-                  <div style={{ textSizing: 'center', marginTop: '60px', color: '#4B5563', fontFamily: 'monospace' }}><span style={{ fontSize: '3rem' }}>🛒</span><p>BUFFER_EMPTY</p></div>
+                  <div style={{ textAlign: 'center', marginTop: '60px', color: '#4B5563', fontFamily: 'monospace' }}><span style={{ fontSize: '3rem' }}>🛒</span><p>BUFFER_EMPTY</p></div>
                 ) : (
                   cartItems.map((item, index) => (
                     <div key={`${item.id}_${index}`} style={{ display: 'flex', gap: '14px', borderBottom: '1px solid #1F2937', paddingBottom: '14px', alignItems: 'center' }}>
                       <div style={{ width: '54px', height: '54px', backgroundColor: '#0F172A', borderRadius: '8px', overflow: 'hidden', flexShrink: 0, border: '1px solid #22314D', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        {item.image_url && <img src={item.image_url} alt="cart item" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+                        {item.image_url && <img src={item.image_url} alt="cart snapshot" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
                       </div>
                       <div style={{ flex: 1 }}>
                         <h5 style={{ margin: '0 0 3px 0', fontSize: '0.88rem', color: '#F8FAFC', fontWeight: '600' }}>{item.name}</h5>
+                        {/* 🔒 FIX: Removed broken character tokens here */}
                         <span style={{ fontSize: '0.85rem', fontWeight: '700', color: '#06B6D4', fontFamily: 'monospace' }}>₹{item.price}</span>
                       </div>
                       <button onClick={() => onRemoveFromCart(index)} style={{ background: 'none', border: 'none', color: '#EF4444', cursor: 'pointer', fontSize: '1rem' }}>🗑️</button>
@@ -376,7 +375,7 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
                         navigate('/checkout');
                       }
                     }}
-                    style={{ width: '100%', padding: '16px', backgroundColor: '#A855F7', color: 'white', border: 'none', borderRadius: '10px', fontWeight: '800', cursor: 'pointer', fontSize: '0.9rem', letterSpacing: '1px', textTransform: 'uppercase', boxShadow: '0 0 20px rgba(168,85,247,0.4)' }}
+                    style={{ width: '100%', padding: '16px', backgroundColor: '#A855F7', color: 'white', border: 'none', borderRadius: '10px', fontWeight: '800', cursor: 'pointer', fontSize: '0.9rem', letterSpacing: '1px', textTransform: 'uppercase', boxShadow: '0 0 20px rgba(168,85,247,0.4)', transition: 'all 0.2s' }}
                   >
                     Initialize Secure Routing
                   </button>
