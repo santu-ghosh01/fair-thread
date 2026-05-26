@@ -131,48 +131,70 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
           </div>
         </div>
 
-        {/* 📍 ROW 2: HORIZONTAL SCROLLABLE DISTRICT QUICK-FILTER CAPSULE CAROUSEL */}
-        <div 
-          className="district-scroll-container"
-          style={{ 
-            display: 'flex', 
-            gap: '10px', 
-            overflowX: 'auto', 
-            paddingBottom: '14px', 
-            marginBottom: '40px',
-            borderBottom: '1px solid #1F2937',
-            scrollbarWidth: 'none', 
-            msOverflowStyle: 'none'
-          }}
-        >
-          <style>{`.district-scroll-container::-webkit-scrollbar { display: none !important; }`}</style>
+        {/* 🎯 FIND THIS EXACT ROW 2 BLOCK AND REPLACE IT COMPLETELY: */}
+{/* 📍 ROW 2: HORIZONTAL SCROLLABLE DISTRICT CAROUSEL */}
+<div 
+  className="district-scroll-container"
+  style={{ 
+    display: 'flex', 
+    gap: '12px', 
+    
+    // ⚡ FIX: Crucial properties to enable horizontal sliding blocks
+    overflowX: 'auto', 
+    overflowY: 'hidden',
+    whiteSpace: 'nowrap',
+    width: '100%',
+    
+    // 📱 Enable smooth momentum swiping on trackpads & mobile screens
+    WebkitOverflowScrolling: 'touch', 
+    
+    paddingBottom: '14px', 
+    marginBottom: '40px',
+    borderBottom: '1px solid #1F2937',
+    
+    // Fallback hiding scrollbar rules
+    scrollbarWidth: 'none', 
+    msOverflowStyle: 'none'
+  }}
+>
+  {/* Injecting explicit scrollbar suppression styles natively into the DOM header layout */}
+  <style>{`
+    .district-scroll-container::-webkit-scrollbar { 
+      display: none !important; 
+    }
+  `}</style>
+  
+  {wbDistricts.map(dist => {
+    const isDistrictActive = selectedDistrict === dist;
+    return (
+      <button
+        key={dist}
+        onClick={() => setSelectedDistrict(dist)}
+        style={{
+          padding: '10px 20px', 
+          borderRadius: '20px', 
+          border: '1px solid', 
+          cursor: 'pointer', 
+          fontSize: '0.82rem', 
+          fontWeight: '600', 
           
-          {wbDistricts.map(dist => {
-            const isDistrictActive = selectedDistrict === dist;
-            return (
-              <button
-                key={dist}
-                onClick={() => setSelectedDistrict(dist)}
-                style={{
-                  padding: '8px 18px', 
-                  borderRadius: '20px', 
-                  border: '1px solid', 
-                  cursor: 'pointer', 
-                  fontSize: '0.82rem', 
-                  fontWeight: '600', 
-                  whiteSpace: 'nowrap', 
-                  transition: 'all 0.2s',
-                  backgroundColor: isDistrictActive ? 'rgba(6,182,212,0.15)' : '#111827',
-                  color: isDistrictActive ? '#06B6D4' : '#94A3B8',
-                  borderColor: isDistrictActive ? '#06B6D4' : '#22314D',
-                  boxShadow: isDistrictActive ? '0 0 10px rgba(6,182,212,0.2)' : 'none'
-                }}
-              >
-                {dist === 'All Districts' ? '🌍 ' + dist : '📍 ' + dist}
-              </button>
-            );
-          })}
-        </div>
+          // ⚡ FIX: Stops the browser from shrinking the buttons to fit a small screen width
+          flexShrink: 0, 
+          display: 'inline-block',
+          whiteSpace: 'nowrap', 
+          
+          transition: 'all 0.2s',
+          backgroundColor: isDistrictActive ? 'rgba(6,182,212,0.15)' : '#111827',
+          color: isDistrictActive ? '#06B6D4' : '#94A3B8',
+          borderColor: isDistrictActive ? '#06B6D4' : '#22314D',
+          boxShadow: isDistrictActive ? '0 0 10px rgba(6,182,212,0.2)' : 'none'
+        }}
+      >
+        {dist === 'All Districts' ? '🌍 ' + dist : '📍 ' + dist}
+      </button>
+    );
+  })}
+</div>
 
         {/* PRIMARY PRODUCT TILES CATALOG GRID */}
         {filteredProducts.length === 0 ? (
