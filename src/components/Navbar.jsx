@@ -46,7 +46,6 @@ function Navbar({ currentUser, setCurrentUser, cartCount, onOpenCart }) {
           gap: '6px'
         }}>
           fair<span style={{ color: '#06B6D4', fontWeight: '400' }}>thread</span>
-          <span style={{ fontSize: '0.55rem', backgroundColor: 'rgba(6,182,212,0.15)', color: '#06B6D4', padding: '2px 6px', borderRadius: '4px', letterSpacing: '0.5px', marginLeft: '4px', border: '1px solid rgba(6,182,212,0.2)' }}>V2.0</span>
         </h2>
       </Link>
 
