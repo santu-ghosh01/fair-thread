@@ -8,14 +8,14 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   
-  // 📍 DISTRICT QUICK FILTER STATES
+  // 📍 DISTRICT FILTER STATES
   const [selectedDistrict, setSelectedDistrict] = useState('All Districts');
   const [loading, setLoading] = useState(true);
   const [selectedProduct, setSelectedProduct] = useState(null);
   
   const navigate = useNavigate();
 
-  // 🌍 Complete West Bengal Sourcing Districts Array Matrix
+  // 🌍 Complete West Bengal Sourcing Districts Array Mapping Matrix
   const wbDistricts = [
     "All Districts", 
     "Bankura", 
@@ -85,7 +85,7 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
   }
 
   return (
-    /* 🌌 MASTER CANCEL BLOCK FILL: Enforces dark frame across full window layout */
+    /* 🌌 MASTER CANCEL BLOCK FILL: Enforces an absolute dark mode frame wrapper background canvas layout */
     <div style={{ 
       position: 'absolute',
       top: 0,
@@ -131,70 +131,55 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
           </div>
         </div>
 
-        {/* 🎯 FIND THIS EXACT ROW 2 BLOCK AND REPLACE IT COMPLETELY: */}
-{/* 📍 ROW 2: HORIZONTAL SCROLLABLE DISTRICT CAROUSEL */}
-<div 
-  className="district-scroll-container"
-  style={{ 
-    display: 'flex', 
-    gap: '12px', 
-    
-    // ⚡ FIX: Crucial properties to enable horizontal sliding blocks
-    overflowX: 'auto', 
-    overflowY: 'hidden',
-    whiteSpace: 'nowrap',
-    width: '100%',
-    
-    // 📱 Enable smooth momentum swiping on trackpads & mobile screens
-    WebkitOverflowScrolling: 'touch', 
-    
-    paddingBottom: '14px', 
-    marginBottom: '40px',
-    borderBottom: '1px solid #1F2937',
-    
-    // Fallback hiding scrollbar rules
-    scrollbarWidth: 'none', 
-    msOverflowStyle: 'none'
-  }}
->
-  {/* Injecting explicit scrollbar suppression styles natively into the DOM header layout */}
-  <style>{`
-    .district-scroll-container::-webkit-scrollbar { 
-      display: none !important; 
-    }
-  `}</style>
-  
-  {wbDistricts.map(dist => {
-    const isDistrictActive = selectedDistrict === dist;
-    return (
-      <button
-        key={dist}
-        onClick={() => setSelectedDistrict(dist)}
-        style={{
-          padding: '10px 20px', 
-          borderRadius: '20px', 
-          border: '1px solid', 
-          cursor: 'pointer', 
-          fontSize: '0.82rem', 
-          fontWeight: '600', 
-          
-          // ⚡ FIX: Stops the browser from shrinking the buttons to fit a small screen width
-          flexShrink: 0, 
-          display: 'inline-block',
-          whiteSpace: 'nowrap', 
-          
-          transition: 'all 0.2s',
-          backgroundColor: isDistrictActive ? 'rgba(6,182,212,0.15)' : '#111827',
-          color: isDistrictActive ? '#06B6D4' : '#94A3B8',
-          borderColor: isDistrictActive ? '#06B6D4' : '#22314D',
-          boxShadow: isDistrictActive ? '0 0 10px rgba(6,182,212,0.2)' : 'none'
-        }}
-      >
-        {dist === 'All Districts' ? '🌍 ' + dist : '📍 ' + dist}
-      </button>
-    );
-  })}
-</div>
+        {/* 📍 ROW 2: ENFORCED HORIZONTAL SCROLLABLE DISTRICT CAROUSEL BAR (Anti-compression rules) */}
+        <div style={{ width: '100%', overflow: 'hidden', borderBottom: '1px solid #1F2937', marginBottom: '40px' }}>
+          <div 
+            className="district-scroll-container"
+            style={{ 
+              display: 'flex', 
+              flexDirection: 'row',
+              flexWrap: 'nowrap', // ⚡ Force absolute inline row continuation
+              gap: '12px', 
+              overflowX: 'scroll', // ⚡ Explicitly trigger scroll parameters
+              overflowY: 'hidden',
+              paddingBottom: '14px', 
+              width: '100%',
+              WebkitOverflowScrolling: 'touch', 
+              scrollbarWidth: 'none', 
+              msOverflowStyle: 'none'
+            }}
+          >
+            <style>{`.district-scroll-container::-webkit-scrollbar { display: none !important; }`}</style>
+            
+            {wbDistricts.map(dist => {
+              const isDistrictActive = selectedDistrict === dist;
+              return (
+                <button
+                  key={dist}
+                  onClick={() => setSelectedDistrict(dist)}
+                  style={{
+                    padding: '10px 22px', 
+                    borderRadius: '20px', 
+                    border: '1px solid', 
+                    cursor: 'pointer', 
+                    fontSize: '0.82rem', 
+                    fontWeight: '600', 
+                    display: 'inline-block',
+                    whiteSpace: 'nowrap', 
+                    flexShrink: 0, // ⚡ Absolute strict instruction: block container compressions!
+                    transition: 'all 0.2s',
+                    backgroundColor: isDistrictActive ? 'rgba(6,182,212,0.15)' : '#111827',
+                    color: isDistrictActive ? '#06B6D4' : '#94A3B8',
+                    borderColor: isDistrictActive ? '#06B6D4' : '#22314D',
+                    boxShadow: isDistrictActive ? '0 0 10px rgba(6,182,212,0.2)' : 'none'
+                  }}
+                >
+                  {dist === 'All Districts' ? '🌍 ' + dist : '📍 ' + dist}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         {/* PRIMARY PRODUCT TILES CATALOG GRID */}
         {filteredProducts.length === 0 ? (
@@ -372,7 +357,6 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
                       </div>
                       <div style={{ flex: 1 }}>
                         <h5 style={{ margin: '0 0 3px 0', fontSize: '0.88rem', color: '#F8FAFC', fontWeight: '600' }}>{item.name}</h5>
-                        {/* 🔒 FIX: Removed broken character tokens here */}
                         <span style={{ fontSize: '0.85rem', fontWeight: '700', color: '#06B6D4', fontFamily: 'monospace' }}>₹{item.price}</span>
                       </div>
                       <button onClick={() => onRemoveFromCart(index)} style={{ background: 'none', border: 'none', color: '#EF4444', cursor: 'pointer', fontSize: '1rem' }}>🗑️</button>
