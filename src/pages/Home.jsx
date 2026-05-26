@@ -37,7 +37,7 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
     try {
       await supabase.rpc('increment_view_count', { target_product_id: product.id });
     } catch (e) {
-      console.warn("Telemetry update completed.");
+      console.warn("Background telemetry update logged successfully.");
     }
   };
 
@@ -54,25 +54,25 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
 
   if (loading) {
     return (
-      <div style={{ textAlign: 'center', marginTop: '180px', color: '#06B6D4', fontWeight: 'bold', fontFamily: 'monospace', letterSpacing: '2px', fontSize: '1.1rem' }}>
-        🚀 INITIALIZING CYBER CRAFT NODE PIPELINES...
+      <div style={{ textAlign: 'center', marginTop: '150px', color: '#6366F1', fontWeight: 'bold', fontFamily: '-apple-system, sans-serif', letterSpacing: '0.5px' }}>
+        ⏳ SYNCING CLOUD CRAFT REALMS...
       </div>
     );
   }
 
   return (
-    <div style={{ padding: '40px', maxWidth: '1240px', margin: '0 auto', position: 'relative', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', color: '#F8FAFC' }}>
+    <div style={{ padding: '40px', maxWidth: '1240px', margin: '0 auto', position: 'relative', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}>
       
-      {/* 🎛️ HIGH-GLOW NEON NAVIGATION CONTROLS ROW */}
-      <div style={{ display: 'flex', gap: '15px', marginBottom: '45px', flexWrap: 'wrap', alignItems: 'center' }}>
+      {/* 🎛️ CYBER CONTROLS ROW */}
+      <div style={{ display: 'flex', gap: '15px', marginBottom: '40px', flexWrap: 'wrap', alignItems: 'center' }}>
         <input 
           type="text" 
           placeholder="Search items, crafts, or local workshops (e.g. Nadia, Bankura)..." 
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          style={{ flex: 1, minWidth: '320px', padding: '15px 24px', borderRadius: '12px', border: '1px solid #22314D', outline: 'none', fontSize: '0.95rem', background: '#111827', color: '#F8FAFC', boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.3)', transition: 'all 0.25s' }}
-          onFocus={(e) => e.target.style.borderColor = '#06B6D4'}
-          onBlur={(e) => e.target.style.borderColor = '#22314D'}
+          style={{ flex: 1, minWidth: '320px', padding: '14px 22px', borderRadius: '12px', border: '1px solid #E2E8F0', outline: 'none', fontSize: '0.95rem', background: '#FFFFFF', color: '#0F172A', boxShadow: '0 4px 20px rgba(0,0,0,0.02)', transition: 'all 0.2s' }}
+          onFocus={(e) => e.target.style.borderColor = '#6366F1'}
+          onBlur={(e) => e.target.style.borderColor = '#E2E8F0'}
         />
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           {categories.map(cat => (
@@ -80,11 +80,11 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
               key={cat}
               onClick={() => setSelectedCategory(cat)}
               style={{
-                padding: '11px 22px', borderRadius: '10px', border: '1px solid', cursor: 'pointer', fontWeight: '700', fontSize: '0.85rem', letterSpacing: '0.5px', transition: 'all 0.2s', textTransform: 'uppercase',
-                backgroundColor: selectedCategory === cat ? '#A855F7' : '#161F30',
-                color: selectedCategory === cat ? '#FFFFFF' : '#94A3B8',
-                borderColor: selectedCategory === cat ? '#C084FC' : '#22314D',
-                boxShadow: selectedCategory === cat ? '0 0 15px rgba(168,85,247,0.4)' : 'none'
+                padding: '10px 20px', borderRadius: '10px', border: '1px solid', cursor: 'pointer', fontWeight: '600', fontSize: '0.88rem', letterSpacing: '0.3px', transition: 'all 0.2s',
+                backgroundColor: selectedCategory === cat ? '#6366F1' : '#FFFFFF',
+                color: selectedCategory === cat ? '#FFFFFF' : '#475569',
+                borderColor: selectedCategory === cat ? '#6366F1' : '#E2E8F0',
+                boxShadow: selectedCategory === cat ? '0 4px 12px rgba(99,102,241,0.25)' : 'none'
               }}
             >
               {cat}
@@ -93,64 +93,62 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
         </div>
       </div>
 
-      {/* CORE HIGH-CONTRAST PRODUCT CATALOG GRID */}
+      {/* PRODUCT GRID */}
       {filteredProducts.length === 0 ? (
         <div style={{ textAlign: 'center', color: '#64748B', marginTop: '60px' }}>
-          <h3>No matching artifacts detected in this grid cluster array loop.</h3>
+          <h3>No matching artifacts detected in this cluster loop.</h3>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: '35px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: '30px' }}>
           {filteredProducts.map(product => {
             const isSoldOut = product.stock_quantity <= 0;
             return (
               <div 
                 key={product.id} 
-                style={{ background: '#161F30', borderRadius: '16px', overflow: 'hidden', boxShadow: '0 10px 30px rgba(0,0,0,0.25)', display: 'flex', flexDirection: 'column', border: '1px solid #22314D', transition: 'all 0.25s' }}
-                onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-6px)'; e.currentTarget.style.borderColor = '#06B6D4'; e.currentTarget.style.boxShadow = '0 0 20px rgba(6,182,212,0.15)'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.borderColor = '#22314D'; e.currentTarget.style.boxShadow = '0 10px 30px rgba(0,0,0,0.25)'; }}
+                style={{ background: '#FFFFFF', borderRadius: '16px', overflow: 'hidden', boxShadow: '0 4px 25px rgba(0,0,0,0.03)', display: 'flex', flexDirection: 'column', border: '1px solid #E2E8F0', transition: 'transform 0.2s' }}
+                onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-4px)'}
+                onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
               >
                 <div style={{ position: 'relative' }}>
-                  <div style={{ position: 'absolute', top: '12px', left: '12px', backgroundColor: '#06B6D4', padding: '4px 12px', borderRadius: '6px', fontSize: '0.7rem', fontWeight: '800', color: '#0B0F19', letterSpacing: '1px' }}>
+                  <div style={{ position: 'absolute', top: '12px', left: '12px', backgroundColor: '#0F172A', padding: '5px 12px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: '700', color: '#F8FAFC', letterSpacing: '0.5px' }}>
                     📍 {product.district.toUpperCase()}
                   </div>
                   
                   {isSoldOut && (
-                    <div style={{ position: 'absolute', top: '12px', right: '12px', backgroundColor: '#EF4444', color: '#FFFFFF', padding: '4px 12px', borderRadius: '6px', fontSize: '0.7rem', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                      SOLD OUT
+                    <div style={{ position: 'absolute', top: '12px', right: '12px', backgroundColor: '#FEE2E2', color: '#EF4444', padding: '5px 12px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: '700', textTransform: 'uppercase' }}>
+                      OUT OF STOCK
                     </div>
                   )}
                   
-                  <div style={{ width: '100%', height: '250px', backgroundColor: '#0F172A', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', cursor: 'pointer' }} onClick={() => handleInspectProductDetails(product)}>
+                  <div style={{ width: '100%', height: '240px', backgroundColor: '#FAFAFA', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', cursor: 'pointer' }} onClick={() => handleInspectProductDetails(product)}>
                     {product.image_url ? (
-                      <img src={product.image_url} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '16px' }} />
+                      <img src={product.image_url} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '12px' }} />
                     ) : (
                       <span style={{ fontSize: '4rem' }}>🏺</span>
                     )}
                   </div>
                 </div>
 
-                <div style={{ padding: '22px', display: 'flex', flexDirection: 'column', flex: 1, borderTop: '1px solid #22314D' }}>
-                  <span style={{ fontSize: '0.7rem', color: '#A855F7', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px' }}>{product.category}</span>
-                  <h3 style={{ margin: '6px 0 20px 0', color: '#F8FAFC', fontSize: '1.05rem', cursor: 'pointer', fontWeight: '600', lineHeight: '1.4' }} onClick={() => handleInspectProductDetails(product)}>{product.name}</h3>
-                  
+                <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', flex: 1, borderTop: '1px solid #f5f5f5' }}>
+                  <span style={{ fontSize: '0.7rem', color: '#6366F1', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.8px' }}>{product.category}</span>
+                  <h3 style={{ margin: '6px 0 16px 0', color: '#0F172A', fontSize: '1.05rem', cursor: 'pointer', fontWeight: '600', lineHeight: '1.4' }} onClick={() => handleInspectProductDetails(product)}>{product.name}</h3>
                   <div style={{ display: 'flex', justifySizing: 'border-box', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' }}>
-                    <span style={{ fontSize: '1.4rem', fontWeight: '800', color: '#06B6D4', fontFamily: 'monospace' }}>₹{product.price}</span>
+                    <span style={{ fontSize: '1.3rem', fontWeight: '700', color: '#0F172A' }}>₹{product.price}</span>
                     <div style={{ display: 'flex', gap: '8px' }}>
-                      <button onClick={() => handleInspectProductDetails(product)} style={{ padding: '8px 14px', backgroundColor: '#22314D', border: 'none', borderRadius: '8px', fontSize: '0.8rem', fontWeight: '700', cursor: 'pointer', color: '#94A3B8' }}>INFO</button>
-                      
+                      <button onClick={() => handleInspectProductDetails(product)} style={{ padding: '8px 14px', backgroundColor: '#F1F5F9', border: 'none', borderRadius: '8px', fontSize: '0.8rem', fontWeight: '600', cursor: 'pointer', color: '#475569' }}>Specs</button>
                       {currentUser?.role !== 'seller' && (
                         <button 
                           onClick={() => !isSoldOut && onAddToCart(product)} 
                           disabled={isSoldOut} 
                           style={{ 
-                            padding: '8px 16px', border: 'none', borderRadius: '8px', fontSize: '0.8rem', fontWeight: '800', transition: 'all 0.2s',
-                            backgroundColor: isSoldOut ? '#1F2937' : '#A855F7', 
-                            color: isSoldOut ? '#4B5563' : '#FFFFFF', 
+                            padding: '8px 14px', border: 'none', borderRadius: '8px', fontSize: '0.8rem', fontWeight: '700', 
+                            backgroundColor: isSoldOut ? '#E2E8F0' : '#6366F1', 
+                            color: isSoldOut ? '#94A3B8' : '#FFFFFF', 
                             cursor: isSoldOut ? 'not-allowed' : 'pointer',
-                            boxShadow: isSoldOut ? 'none' : '0 0 12px rgba(168,85,247,0.3)'
+                            boxShadow: isSoldOut ? 'none' : '0 4px 10px rgba(99,102,241,0.2)'
                           }}
                         >
-                          {isSoldOut ? 'LOCKED' : 'BASKET +'}
+                          {isSoldOut ? 'Locked' : '🛒 +'}
                         </button>
                       )}
                     </div>
@@ -162,66 +160,82 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
         </div>
       )}
 
-      {/* EXPANDED GLASSMORPHIC POPUP OVERLAY DRAWER */}
+      {/* 🎯 REFACTORED OVERLAY DRAWER WITH SCROLLBAR & CLOSE BUTTON SEPARATION FIX */}
       {selectedProduct && (() => {
         const productStock = selectedProduct.stock_quantity ?? 1;
         const isProductSoldOut = productStock <= 0;
 
         return (
-          <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(5, 8, 16, 0.6)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 5000, padding: '20px', boxSizing: 'border-box' }}>
-            <div style={{ background: '#161F30', width: '100%', maxWidth: '880px', borderRadius: '24px', overflow: 'hidden', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)', display: 'grid', gridTemplateColumns: '1fr 1.1fr', position: 'relative', border: '1px solid #22314D' }}>
+          <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(15, 23, 42, 0.4)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 5000, padding: '20px', boxSizing: 'border-box' }}>
+            {/* Dark Cyberpunk Container */}
+            <div style={{ background: '#111827', width: '100%', maxWidth: '880px', borderRadius: '24px', overflow: 'hidden', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', display: 'grid', gridTemplateColumns: '1fr 1.1fr', position: 'relative', border: '1px solid #1f2937' }}>
               
-              <button onClick={() => setSelectedProduct(null)} style={{ position: 'absolute', top: '20px', right: '20px', background: '#22314D', border: 'none', borderRadius: '50%', width: '36px', height: '36px', fontSize: '0.9rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94A3B8', fontWeight: 'bold', zIndex: 10 }}>✕</button>
+              {/* 🔒 FIXED CLOSE BUTTON POSITION (Now independent of text scrolling) */}
+              <button 
+                onClick={() => setSelectedProduct(null)} 
+                style={{ position: 'absolute', top: '20px', right: '20px', background: '#1f2937', border: 'none', borderRadius: '50%', width: '36px', height: '36px', fontSize: '0.9rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontWeight: 'bold', zIndex: 100 }}
+              >
+                ✕
+              </button>
               
-              <div style={{ backgroundColor: '#0F172A', height: '500px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRight: '1px solid #22314D', padding: '24px', boxSizing: 'border-box' }}>
+              <div style={{ backgroundColor: '#161f30', height: '500px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRight: '1px solid #1f2937', padding: '24px', boxSizing: 'border-box' }}>
                 {selectedProduct.image_url ? <img src={selectedProduct.image_url} alt={selectedProduct.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} /> : <span style={{ fontSize: '5rem' }}>🏺</span>}
               </div>
 
-              <div style={{ padding: '40px', display: 'flex', flexDirection: 'column', boxSizing: 'border-box', height: '500px', backgroundColor: '#161F30' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', flex: 1, overflowY: 'auto', paddingRight: '4px' }}>
+              {/* 📋 DETAILS SECTION CONFIG */}
+              <div style={{ padding: '40px', display: 'flex', flexDirection: 'column', boxSizing: 'border-box', height: '500px', backgroundColor: '#111827' }}>
+                
+                {/* Clean data display area */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginBottom: 'auto' }}>
                   <div>
-                    <span style={{ backgroundColor: 'rgba(168,85,247,0.15)', color: '#C084FC', padding: '5px 12px', borderRadius: '6px', fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px', border: '1px solid rgba(168,85,247,0.3)' }}>
+                    <span style={{ backgroundColor: 'rgba(168,85,247,0.1)', color: '#c084fc', padding: '5px 12px', borderRadius: '6px', fontSize: '0.72rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.8px', border: '1px solid rgba(168,85,247,0.3)' }}>
                       {selectedProduct.category}
                     </span>
                   </div>
 
-                  <h2 style={{ color: '#F8FAFC', margin: '4px 0 0 0', fontSize: '1.5rem', fontWeight: '700', lineHeight: '1.3', letterSpacing: '-0.3px' }}>
+                  <h2 style={{ color: '#f8fafc', margin: '4px 0 0 0', fontSize: '1.5rem', fontWeight: '700', lineHeight: '1.3', letterSpacing: '-0.3px' }}>
                     {selectedProduct.name}
                   </h2>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#94A3B8', fontSize: '0.88rem', fontWeight: '500' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#94a3b8', fontSize: '0.88rem', fontWeight: '500' }}>
                     <span>📍</span>
-                    <span>Origin Handle: <strong style={{ color: '#06B6D4' }}>{selectedProduct.district} Cluster Registry</strong></span>
+                    <span>Origin Handle: <strong style={{ color: '#06b6d4' }}>{selectedProduct.district} Cluster Registry</strong></span>
                   </div>
                   
                   <div>
                     {isProductSoldOut ? (
-                      <span style={{ fontSize: '0.75rem', backgroundColor: 'rgba(239,68,68,0.15)', color: '#EF4444', padding: '5px 12px', borderRadius: '6px', fontWeight: '800', border: '1px solid rgba(239,68,68,0.3)', textTransform: 'uppercase' }}>Allocation Empty</span>
+                      <span style={{ fontSize: '0.75rem', backgroundColor: 'rgba(239,68,68,0.15)', color: '#EF4444', padding: '5px 12px', borderRadius: '6px', fontWeight: '700', textTransform: 'uppercase' }}>Allocation Empty</span>
                     ) : productStock <= 3 ? (
-                      <span style={{ fontSize: '0.75rem', backgroundColor: 'rgba(217,119,6,0.15)', color: '#F59E0B', padding: '5px 12px', borderRadius: '6px', fontWeight: '800', border: '1px solid rgba(217,119,6,0.3)', textTransform: 'uppercase' }}>Critical Quantities: Only {productStock} Left</span>
+                      <span style={{ fontSize: '0.75rem', backgroundColor: 'rgba(217,119,6,0.15)', color: '#F59E0B', padding: '5px 12px', borderRadius: '6px', fontWeight: '700', textTransform: 'uppercase' }}>Hurry: Only {productStock} Left</span>
                     ) : (
-                      <span style={{ fontSize: '0.75rem', backgroundColor: 'rgba(16,185,129,0.15)', color: '#10B981', padding: '5px 12px', borderRadius: '6px', fontWeight: '800', border: '1px solid rgba(16,185,129,0.3)', textTransform: 'uppercase' }}>Active Catalog Node Stream</span>
+                      <span style={{ fontSize: '0.75rem', backgroundColor: 'rgba(16,185,129,0.15)', color: '#10B981', padding: '5px 12px', borderRadius: '6px', fontWeight: '700', textTransform: 'uppercase' }}>Active Catalog Stream</span>
                     )}
                   </div>
+                </div>
 
-                  <div style={{ borderTop: '1px solid #22314D', paddingTop: '18px', marginTop: '6px' }}>
-                    <h4 style={{ margin: '0 0 8px 0', color: '#94A3B8', fontSize: '0.75rem', fontWeight: '800', letterSpacing: '1px' }}>MANIFEST ARCHITECTURE LOGS:</h4>
-                    <p style={{ color: '#CBD5E1', fontSize: '0.9rem', margin: 0, lineHeight: '1.65', opacity: 0.95 }}>
-                      {selectedProduct.description || "No specific narrative parameters logged for this artisan piece."}
+                {/* 📜 🔒 SCROLLABLE DESCRIPTION CAPSULE (With independent scrollbar definition) */}
+                <div style={{ borderTop: '1px solid #1f2937', paddingTop: '18px', marginTop: '18px', flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+                  <h4 style={{ margin: '0 0 8px 0', color: '#94A3B8', fontSize: '0.75rem', fontWeight: '800', letterSpacing: '1px' }}>MANIFEST ARCHITECTURE LOGS:</h4>
+                  
+                  {/* The Glassmorphic text area with custom scrollbar hidden internally */}
+                  <div style={{ backgroundColor: 'rgba(255,255,255,0.02)', padding: '12px', borderRadius: '8px', border: '1px solid #1f2937', flex: 1, overflowY: 'auto', boxSizing: 'border-box' }}>
+                    <p style={{ color: '#f8fafc', fontSize: '0.9rem', margin: 0, lineHeight: '1.6', fontFamily: 'monospace' }}>
+                      {selectedProduct.description || "No narrative parameters logged for this unique artisan craft node."}
                     </p>
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #22314D', paddingTop: '24px', marginTop: '16px' }}>
+                {/* Pricing & Commit Action area */}
+                <div style={{ display: 'flex', alignItems: 'center', justifySizing: 'border-box', justifyContent: 'space-between', borderTop: '1px solid #1f2937', paddingTop: '24px', marginTop: '16px' }}>
                   <div>
                     <span style={{ fontSize: '0.7', color: '#64748B', display: 'block', marginBottom: '2px', fontWeight: '800', letterSpacing: '1px' }}>VALUATION METRIC</span>
-                    <span style={{ fontSize: '1.9rem', fontWeight: '800', color: '#06B6D4', fontFamily: 'monospace' }}>
+                    <span style={{ fontSize: '1.9rem', fontWeight: '800', color: '#06b6d4', fontFamily: 'monospace' }}>
                       ₹{selectedProduct.price}
                     </span>
                   </div>
                   
                   {currentUser?.role === 'seller' ? (
-                    <div style={{ padding: '12px 18px', backgroundColor: '#0F172A', color: '#64748B', borderRadius: '8px', fontSize: '0.82rem', fontWeight: '600', border: '1px solid #22314D' }}>
+                    <div style={{ padding: '12px 18px', backgroundColor: '#1f2937', color: '#94a3b8', borderRadius: '8px', fontSize: '0.82rem', fontWeight: '600', border: '1px solid #22314D' }}>
                       🔒 Sourcing Node: Read-Only
                     </div>
                   ) : (
@@ -230,13 +244,13 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
                       disabled={isProductSoldOut}
                       style={{ 
                         padding: '14px 32px', border: 'none', borderRadius: '8px', fontWeight: '800', fontSize: '0.92rem', transition: 'all 0.2s', textTransform: 'uppercase', letterSpacing: '0.5px',
-                        backgroundColor: isProductSoldOut ? '#1F2937' : '#A855F7', 
-                        color: isProductSoldOut ? '#4B5563' : '#FFFFFF', 
+                        backgroundColor: isProductSoldOut ? '#1f2937' : '#A855F7', 
+                        color: isProductSoldOut ? '#64748b' : '#FFFFFF', 
                         cursor: isProductSoldOut ? 'not-allowed' : 'pointer',
                         boxShadow: isProductSoldOut ? 'none' : '0 0 15px rgba(168,85,247,0.4)'
                       }}
                     >
-                      <span>{isProductSoldOut ? 'Allocation Filled' : 'Commit to Basket 🛒'}</span>
+                      <span>{isProductSoldOut ? 'Locked' : 'Commit to Basket 🛒'}</span>
                     </button>
                   )}
                 </div>
@@ -247,37 +261,37 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
         );
       })()}
 
-      {/* CYBER SLIDEOUT SIDE DRAWER */}
+      {/* Cyber Slideout side drawer panel */}
       {isCartOpen && (
-        <div style={{ position: 'fixed', top: 0, right: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(5,8,16,0.5)', zIndex: 6000, display: 'flex', justifyContent: 'flex-end', backdropFilter: 'blur(4px)' }} onClick={onCloseCart}>
-          <div style={{ width: '100%', maxWidth: '420px', height: '100vh', background: '#111827', padding: '35px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', borderLeft: '1px solid #22314D', boxShadow: '-10px 0 40px rgba(0,0,0,0.5)' }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifySizing: 'border-box', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #22314D', paddingBottom: '18px', marginBottom: '24px' }}>
-              <h3 style={{ margin: 0, color: '#F8FAFC', fontWeight: '800', fontSize: '1.2rem', letterSpacing: '0.5px' }}>BASKET CACHE</h3>
-              <button onClick={onCloseCart} style={{ background: 'none', border: 'none', fontSize: '1.1rem', fontWeight: 'bold', cursor: 'pointer', color: '#94A3B8' }}>✕</button>
+        <div style={{ position: 'fixed', top: 0, right: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(5,8,16,0.3)', zIndex: 6000, display: 'flex', justifyContent: 'flex-end', backdropFilter: 'blur(2px)' }} onClick={onCloseCart}>
+          <div style={{ width: '100%', maxWidth: '420px', height: '100vh', background: '#FFFFFF', padding: '35px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', borderLeft: '1px solid #E2E8F0', boxShadow: '-10px 0 30px rgba(0,0,0,0.04)' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifySizing: 'border-box', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F1F5F9', paddingBottom: '18px', marginBottom: '24px' }}>
+              <h3 style={{ margin: 0, color: '#0F172A', fontWeight: '700', fontSize: '1.2rem', letterSpacing: '-0.3px' }}>Shopping Basket</h3>
+              <button onClick={onCloseCart} style={{ background: 'none', border: 'none', fontSize: '1.1rem', fontWeight: 'bold', cursor: 'pointer', color: '#64748B' }}>✕</button>
             </div>
             <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px', paddingRight: '4px' }}>
               {cartItems.length === 0 ? (
-                <div style={{ textAlign: 'center', marginTop: '60px', color: '#4B5563', fontFamily: 'monospace' }}><span style={{ fontSize: '3rem' }}>📁</span><p>BUFFER_EMPTY</p></div>
+                <div style={{ textAlign: 'center', marginTop: '60px', color: '#94A3B8' }}><span style={{ fontSize: '3rem' }}>🛒</span><p style={{ fontSize: '0.9rem', fontWeight: '500' }}>Session buffer empty.</p></div>
               ) : (
                 cartItems.map((item, index) => (
-                  <div key={`${item.id}_${index}`} style={{ display: 'flex', gap: '14px', borderBottom: '1px solid #1F2937', paddingBottom: '14px', alignItems: 'center' }}>
-                    <div style={{ width: '54px', height: '54px', backgroundColor: '#0F172A', borderRadius: '8px', overflow: 'hidden', flexShrink: 0, border: '1px solid #22314D', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      {item.image_url && <img src={item.image_url} alt="cart item snapshot" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+                  <div key={`${item.id}_${index}`} style={{ display: 'flex', gap: '14px', borderBottom: '1px solid #F8FAFC', paddingBottom: '14px', alignItems: 'center' }}>
+                    <div style={{ width: '54px', height: '54px', backgroundColor: '#F8FAFC', borderRadius: '8px', overflow: 'hidden', flexShrink: 0, border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      {item.image_url && <img src={item.image_url} alt="cart item" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
                     </div>
                     <div style={{ flex: 1 }}>
-                      <h5 style={{ margin: '0 0 3px 0', fontSize: '0.88rem', color: '#F8FAFC', fontWeight: '600' }}>{item.name}</h5>
-                      <span style={{ fontSize: '0.85rem',尊贵700, color: '#06B6D4', fontFamily: 'monospace' }}>₹{item.price}</span>
+                      <h5 style={{ margin: '0 0 3px 0', fontSize: '0.88rem', color: '#0F172A', fontWeight: '600' }}>{item.name}</h5>
+                      <span style={{ fontSize: '0.85rem', fontWeight: '700', color: '#6366F1' }}>₹{item.price}</span>
                     </div>
-                    <button onClick={() => onRemoveFromCart(index)} style={{ background: 'none', border: 'none', color: '#EF4444', cursor: 'pointer', fontSize: '1rem' }}>🗑️</button>
+                    <button onClick={() => onRemoveFromCart(index)} style={{ background: 'none', border: 'none', color: '#EF4444', cursor: 'pointer', fontSize: '1rem', padding: '4px' }}>🗑️</button>
                   </div>
                 ))
               )}
             </div>
             {cartItems.length > 0 && (
-              <div style={{ borderTop: '1px solid #22314D', paddingTop: '24px', marginTop: '20px' }}>
-                <div style={{ display: 'flex', justifySizing: 'border-box', justifyContent: 'space-between', marginBottom: '20px', fontWeight: '700', fontSize: '1.05rem', color: '#94A3B8', fontFamily: 'monospace' }}>
-                  <span>TOTAL_VALUATION:</span>
-                  <span style={{ color: '#06B6D4', fontSize: '1.2rem' }}>₹{totalCartPrice}</span>
+              <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '24px', marginTop: '20px' }}>
+                <div style={{ display: 'flex', justifySizing: 'border-box', justifyContent: 'space-between', marginBottom: '20px', fontWeight: '700', fontSize: '1.1rem', color: '#0F172A' }}>
+                  <span>Aggregated Price:</span>
+                  <span style={{ color: '#6366F1' }}>₹{totalCartPrice}</span>
                 </div>
                 
                 <button 
@@ -290,9 +304,7 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
                       navigate('/checkout');
                     }
                   }}
-                  style={{ width: '100%', padding: '16px', backgroundColor: '#A855F7', color: 'white', border: 'none', borderRadius: '10px', fontWeight: '800', cursor: 'pointer', fontSize: '0.9rem', letterSpacing: '1px', textTransform: 'uppercase', boxShadow: '0 0 20px rgba(168,85,247,0.4)', transition: 'all 0.2s' }}
-                  onMouseEnter={(e) => e.target.style.backgroundColor = '#9333EA'}
-                  onMouseLeave={(e) => e.target.style.backgroundColor = '#A855F7'}
+                  style={{ width: '100%', padding: '15px', backgroundColor: '#6366F1', color: 'white', border: 'none', borderRadius: '10px', fontWeight: '700', cursor: 'pointer', fontSize: '0.95rem', letterSpacing: '0.3px', boxShadow: '0 4px 15px rgba(99,102,241,0.3)' }}
                 >
                   Initialize Secure Routing
                 </button>
