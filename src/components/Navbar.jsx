@@ -17,34 +17,78 @@ function Navbar({ currentUser, setCurrentUser, cartCount, onOpenCart }) {
       display: 'flex',
       justifyContent: 'space-between',
       alignItems: 'center',
-      padding: '15px 40px',
-      background: 'white',
-      boxShadow: '0 2px 15px rgba(0,0,0,0.05)',
+      padding: '18px 40px',
+      background: '#0B0F19', // 🌌 Matched perfectly to deep space void canvas
+      borderBottom: '1px solid #1F2937', // Sleek cyber dividing line separator
       position: 'sticky',
       top: 0,
       zIndex: 1000,
-      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif'
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
     }}>
+      
+      {/* 🚀 HIGH-POLISHED PREMIUM TYPOGRAPHY BRAND LOGO */}
       <Link to="/" style={{ textDecoration: 'none' }}>
-        <h2 style={{ margin: 0, color: '#4C6444', fontWeight: 'bold', fontSize: '1.6rem', letterSpacing: '0.5px' }}>
-          fair thread
+        <h2 style={{ 
+          margin: 0, 
+          color: '#F8FAFC', 
+          fontWeight: '800', 
+          fontSize: '1.45rem', 
+          letterSpacing: '1.5px', 
+          textTransform: 'lowercase',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px'
+        }}>
+          fair<span style={{ color: '#06B6D4', fontWeight: '400' }}>thread</span>
+          <span style={{ fontSize: '0.55rem', backgroundColor: 'rgba(6,182,212,0.15)', color: '#06B6D4', padding: '2px 6px', borderRadius: '4px', letterSpacing: '0.5px', marginLeft: '4px', border: '1px solid rgba(6,182,212,0.2)' }}>V2.0</span>
         </h2>
       </Link>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '25px' }}>
-        <Link to="/" style={{ textDecoration: 'none', color: '#555', fontWeight: '600', fontSize: '0.95rem' }}>
+      {/* RIGHT LINKS CONTROLS STACK */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '28px' }}>
+        <Link to="/" style={{ textDecoration: 'none', color: '#94A3B8', fontWeight: '700', fontSize: '0.88rem', letterSpacing: '0.8px', textTransform: 'uppercase', transition: 'all 0.2s' }}
+          onMouseEnter={(e) => e.target.style.color = '#F8FAFC'}
+          onMouseLeave={(e) => e.target.style.color = '#94A3B8'}
+        >
           Marketplace
         </Link>
 
         {currentUser?.role !== 'seller' && (
           <button 
             onClick={onOpenCart}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', position: 'relative', fontSize: '1.4rem', display: 'flex', alignItems: 'center', padding: '5px' }}
+            style={{ 
+              background: 'none', 
+              border: 'none', 
+              cursor: 'pointer', 
+              position: 'relative', 
+              fontSize: '1.3rem', 
+              display: 'flex', 
+              alignItems: 'center', 
+              padding: '6px',
+              transition: 'transform 0.2s'
+            }}
             title="Open Cart"
+            onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.08)'}
+            onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
           >
             🛍️
             {cartCount > 0 && (
-              <span style={{ position: 'absolute', top: '-5px', right: '-5px', background: '#B25E2B', color: 'white', fontSize: '0.75rem', fontWeight: 'bold', borderRadius: '50%', width: '18px', height: '18px', display: 'flex', alignItems: 'center', justify: 'center', boxShadow: '0 2px 5px rgba(0,0,0,0.2)' }}>
+              <span style={{ 
+                position: 'absolute', 
+                top: '-2px', 
+                right: '-2px', 
+                background: '#A855F7', 
+                color: 'white', 
+                fontSize: '0.7rem', 
+                fontWeight: '800', 
+                borderRadius: '50%', 
+                width: '18px', 
+                height: '18px', 
+                display: 'flex', 
+                alignItems: 'center', 
+                justifyContent: 'center', 
+                boxShadow: '0 0 10px rgba(168,85,247,0.5)' 
+              }}>
                 {cartCount}
               </span>
             )}
@@ -54,41 +98,48 @@ function Navbar({ currentUser, setCurrentUser, cartCount, onOpenCart }) {
         {currentUser ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
             
-            {/* 📋 Shortcut navigation target for customers */}
             {currentUser.role !== 'seller' && (
-              <Link to="/my-orders" style={{ textDecoration: 'none', color: '#64748b', fontWeight: '600', fontSize: '0.9rem', marginRight: '5px' }}>
-                📋 My Orders
+              <Link to="/my-orders" style={{ textDecoration: 'none', color: '#94A3B8', fontWeight: '700', fontSize: '0.85rem', letterSpacing: '0.5px', textTransform: 'uppercase' }}
+                onMouseEnter={(e) => e.target.style.color = '#06B6D4'}
+                onMouseLeave={(e) => e.target.style.color = '#94A3B8'}
+              >
+                📋 Orders
               </Link>
             )}
 
             {currentUser.role === 'seller' && (
-              <Link to="/seller/dashboard" style={{ textDecoration: 'none', color: '#4C6444', backgroundColor: '#EAF0EB', padding: '6px 14px', borderRadius: '20px', fontWeight: '600', fontSize: '0.85rem' }}>
+              <Link to="/seller/dashboard" style={{ textDecoration: 'none', color: '#FFFFFF', backgroundColor: '#A855F7', padding: '7px 16px', borderRadius: '8px', fontWeight: '700', fontSize: '0.82rem', letterSpacing: '0.5px', textTransform: 'uppercase', boxShadow: '0 0 12px rgba(168,85,247,0.3)' }}>
                 Artisan Panel
               </Link>
             )}
 
-            <Link to="/profile" style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none', color: '#333' }}>
-              <div style={{ width: '36px', height: '36px', borderRadius: '50%', backgroundColor: '#4C6444', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1rem', fontWeight: 'bold', overflow: 'hidden', border: '2px solid #e2e8f0' }}>
+            <Link to="/profile" style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none', color: '#F8FAFC' }}>
+              <div style={{ width: '34px', height: '34px', borderRadius: '50%', backgroundColor: '#1F2937', color: '#06B6D4', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.9rem', fontWeight: '800', overflow: 'hidden', border: '1px solid #22314D' }}>
                 {currentUser.profile_pic ? (
                   <img src={currentUser.profile_pic} alt="profile avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 ) : (
                   currentUser.name ? currentUser.name.charAt(0).toUpperCase() : '👤'
                 )}
               </div>
-              <span style={{ fontWeight: '600', fontSize: '0.95rem', textTransform: 'capitalize' }}>
+              <span style={{ fontWeight: '600', fontSize: '0.9rem', textTransform: 'capitalize', color: '#CBD5E1' }}>
                 {currentUser.name}
               </span>
             </Link>
 
             <button 
               onClick={handleLogout} 
-              style={{ padding: '8px 16px', background: 'transparent', color: '#992222', border: '1px solid #992222', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', fontSize: '0.9rem' }}
+              style={{ padding: '7px 14px', background: 'transparent', color: '#EF4444', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '8px', cursor: 'pointer', fontWeight: '700', fontSize: '0.82rem', letterSpacing: '0.5px', textTransform: 'uppercase', transition: 'all 0.2s' }}
+              onMouseEnter={(e) => { e.target.style.background = '#EF4444'; e.target.style.color = 'white'; }}
+              onMouseLeave={(e) => { e.target.style.background = 'transparent'; e.target.style.color = '#EF4444'; }}
             >
               Logout
             </button>
           </div>
         ) : (
-          <Link to="/login" style={{ textDecoration: 'none', background: '#4C6444', color: 'white', padding: '10px 22px', borderRadius: '8px', fontWeight: '600', fontSize: '0.95rem' }}>
+          <Link to="/login" style={{ textDecoration: 'none', background: '#A855F7', color: 'white', padding: '9px 20px', borderRadius: '8px', fontWeight: '700', fontSize: '0.88rem', letterSpacing: '0.5px', textTransform: 'uppercase', boxShadow: '0 0 12px rgba(168,85,247,0.35)', transition: 'all 0.2s' }}
+            onMouseEnter={(e) => e.target.style.background = '#9333EA'}
+            onMouseLeave={(e) => e.target.style.background = '#A855F7'}
+          >
             Sign In
           </Link>
         )}

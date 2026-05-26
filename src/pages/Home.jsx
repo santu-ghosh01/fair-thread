@@ -60,20 +60,20 @@ function Home({ currentUser, onAddToCart, cartItems, onRemoveFromCart, isCartOpe
     );
   }
 
-  return (
-    <div style={{ padding: '40px', maxWidth: '1240px', margin: '0 auto', position: 'relative', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', color: '#F8FAFC' }}>
-      
-      {/* 🎛️ HIGH-GLOW CONTROLS ROW */}
-      <div style={{ display: 'flex', gap: '15px', marginBottom: '45px', flexWrap: 'wrap', alignItems: 'center' }}>
-        <input 
-          type="text" 
-          placeholder="Search items, crafts, or local workshops (e.g. Nadia, Bankura)..." 
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          style={{ flex: 1, minWidth: '320px', padding: '15px 24px', borderRadius: '12px', border: '1px solid #22314D', outline: 'none', fontSize: '0.95rem', background: '#111827', color: '#F8FAFC', boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.3)', transition: 'all 0.25s' }}
-          onFocus={(e) => e.target.style.borderColor = '#06B6D4'}
-          onBlur={(e) => e.target.style.borderColor = '#22314D'}
-        />
+  // 🎯 ENSURE THIS WRAPPING ELEMENT AT THE TOP OF HOME.JSX IS ENFORCED LIKE THIS:
+return (
+  <div style={{ 
+    backgroundColor: '#0B0F19', // 🌌 Keeps the entire screen locked into deep matte black
+    minHeight: '100vh',         // Spans the full height of the background view viewport
+    padding: '40px', 
+    maxWidth: '1240px', 
+    margin: '0 auto', 
+    position: 'relative', 
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', 
+    color: '#F8FAFC' 
+  }}>
+    
+    {/* All search filters, product grid codes, and popups sit inside here cleanly... */}
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           {categories.map(cat => (
             <button
