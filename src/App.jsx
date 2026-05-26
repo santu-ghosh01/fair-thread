@@ -3,7 +3,6 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Toaster, toast } from 'react-hot-toast'; 
 import Navbar from './components/Navbar';
 
-// Light components chunks loading thresholds
 const Home = lazy(() => import('./pages/Home'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
@@ -13,10 +12,10 @@ const Checkout = lazy(() => import('./pages/Checkout'));
 const MyOrders = lazy(() => import('./pages/MyOrders'));
 
 const PageChunkLoadingFallback = () => (
-  <div style={{ textAlign: 'center', marginTop: '120px', color: '#6366F1', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' }}>
-    <div style={{ display: 'inline-block', width: '24px', height: '24px', border: '3px solid #E2E8F0', borderTop: '3px solid #6366F1', borderRadius: '50%', animation: 'spin 0.8s linear infinite', marginBottom: '12px' }}></div>
+  <div style={{ textAlign: 'center', marginTop: '120px', color: '#06B6D4', fontFamily: '-apple-system, BlinkMacSystemFont, sans-serif' }}>
+    <div style={{ display: 'inline-block', width: '28px', height: '28px', border: '3px solid #161F30', borderTop: '3px solid #06B6D4', borderRadius: '50%', animation: 'spin 0.8s linear infinite', marginBottom: '12px' }}></div>
     <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
-    <div style={{ fontSize: '0.85rem', fontWeight: '600', letterSpacing: '0.5px', color: '#64748B' }}>LOADING INTERFACE BUNDLE...</div>
+    <div style={{ fontSize: '0.8rem', fontWeight: '700', letterSpacing: '1.5px', color: '#64748B' }}>CONNECTING NODE BUFFER...</div>
   </div>
 );
 
@@ -62,7 +61,7 @@ function App() {
         reverseOrder={false}
         toastOptions={{
           duration: 4000,
-          style: { background: '#0F172A', color: '#F8FAFC', borderRadius: '12px', padding: '12px 24px', fontSize: '0.9rem', zIndex: 99999 }
+          style: { background: '#161F30', color: '#F8FAFC', borderRadius: '12px', border: '1px solid #22314D', fontSize: '0.9rem', zIndex: 99999 }
         }}
       />
       
@@ -73,8 +72,8 @@ function App() {
         onOpenCart={() => setIsCartOpen(true)}
       />
       
-      {/* 🌌 FUTURISTIC SURFACE BACKGROUND CANVAS */}
-      <main style={{ minHeight: '90vh', paddingBottom: '60px', backgroundColor: '#F8FAFC' }}>
+      {/* 🌌 DEEP SPACE BLACK MATTE MASTER CANVAS WRAPPER */}
+      <main style={{ minHeight: '92vh', paddingBottom: '60px', backgroundColor: '#0B0F19' }}>
         <Suspense fallback={<PageChunkLoadingFallback />}>
           <Routes>
             <Route 
