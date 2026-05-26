@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Toaster, toast } from 'react-hot-toast'; 
 import Navbar from './components/Navbar';
 
-// ⚡ LIGHTWEIGHT CODE-SPLITTING: Dynamic lazy imports reduce initial bundle payload by ~75%
+// Light components chunks loading thresholds
 const Home = lazy(() => import('./pages/Home'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
@@ -12,12 +12,11 @@ const SellerDashboard = lazy(() => import('./pages/SellerDashboard'));
 const Checkout = lazy(() => import('./pages/Checkout'));
 const MyOrders = lazy(() => import('./pages/MyOrders'));
 
-// Lightweight placeholder loader layout executed instantly during component transitions
 const PageChunkLoadingFallback = () => (
-  <div style={{ textAlign: 'center', marginTop: '120px', color: '#4C6444', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' }}>
-    <div style={{ display: 'inline-block', width: '24px', height: '24px', border: '3px solid #EAF0EB', borderTop: '3px solid #4C6444', borderRadius: '50%', animation: 'spin 0.8s linear infinite', marginBottom: '12px' }}></div>
+  <div style={{ textAlign: 'center', marginTop: '120px', color: '#6366F1', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' }}>
+    <div style={{ display: 'inline-block', width: '24px', height: '24px', border: '3px solid #E2E8F0', borderTop: '3px solid #6366F1', borderRadius: '50%', animation: 'spin 0.8s linear infinite', marginBottom: '12px' }}></div>
     <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
-    <div style={{ fontSize: '0.9rem', fontWeight: '600', opacity: 0.8 }}>Syncing interface files...</div>
+    <div style={{ fontSize: '0.85rem', fontWeight: '600', letterSpacing: '0.5px', color: '#64748B' }}>LOADING INTERFACE BUNDLE...</div>
   </div>
 );
 
@@ -63,7 +62,7 @@ function App() {
         reverseOrder={false}
         toastOptions={{
           duration: 4000,
-          style: { background: '#333', color: '#fff', borderRadius: '12px', padding: '12px 24px', zIndex: 99999 }
+          style: { background: '#0F172A', color: '#F8FAFC', borderRadius: '12px', padding: '12px 24px', fontSize: '0.9rem', zIndex: 99999 }
         }}
       />
       
@@ -74,8 +73,8 @@ function App() {
         onOpenCart={() => setIsCartOpen(true)}
       />
       
-      <main style={{ minHeight: '85vh', paddingBottom: '50px', backgroundColor: '#FAF7F2' }}>
-        {/* 📦 Suspense tells React to safely render layout parts while chunks fetch over Vercel edge paths */}
+      {/* 🌌 FUTURISTIC SURFACE BACKGROUND CANVAS */}
+      <main style={{ minHeight: '90vh', paddingBottom: '60px', backgroundColor: '#F8FAFC' }}>
         <Suspense fallback={<PageChunkLoadingFallback />}>
           <Routes>
             <Route 
